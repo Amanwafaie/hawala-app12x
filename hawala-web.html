@@ -1428,17 +1428,17 @@ function chartData(c){
   function add(list,k){list.forEach(function(r){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date||''))return;
     var t=calOf(r.date),key=t.y*100+t.m;
-    var m=map[key]||(map[key]={y:t.y,m:t.m,key:key,R:0,P:0,items:[]});
-    if(k==='r')m.R+=r.amount;else m.P+=r.amount;
+    var m=map[key]||(map[key]={y:t.y,m:t.m,key:key,R:0,P:0,rc:0,pc:0,items:[]});
+    if(k==='r'){m.R+=r.amount;m.rc++}else{m.P+=r.amount;m.pc++}
     m.items.push({k:k,a:r.amount,d:t.d,date:r.date,ts:String(r.createdAt||'')+String(r.id||'')});
   })}
   add(c.read,'r');add(c.paid,'p');
   var now=calOf(todayISO()),curKey=now.y*100+now.m;
-  if(!map[curKey])map[curKey]={y:now.y,m:now.m,key:curKey,R:0,P:0,items:[]};
+  if(!map[curKey])map[curKey]={y:now.y,m:now.m,key:curKey,R:0,P:0,rc:0,pc:0,items:[]};
   var keys=Object.keys(map).map(Number).sort(function(x,y){return x-y});
   var first=keys[0],out=[],y=Math.floor(first/100),m=first%100;
   while(y*100+m<=curKey){
-    var k=y*100+m;out.push(map[k]||{y:y,m:m,key:k,R:0,P:0,items:[]});
+    var k=y*100+m;out.push(map[k]||{y:y,m:m,key:k,R:0,P:0,rc:0,pc:0,items:[]});
     m++;if(m>12){m=1;y++}
   }
   out.forEach(function(mm){mm.items.sort(function(p,q){return p.date<q.date?-1:p.date>q.date?1:(p.ts<q.ts?-1:p.ts>q.ts?1:0)})});
@@ -1466,7 +1466,7 @@ function barsHTML(months,H){
   }
   var names=monthNames(),now=calOf(todayISO()),blocks='',prev=null,prevYear=null;
   months.forEach(function(mm){
-    var w=Math.max(128,mm.items.length*PITCH+16),h='',cum=0,x=Math.round((w-mm.items.length*PITCH+(PITCH-BW))/2);
+    var w=Math.max(176,mm.items.length*PITCH+16),h='',cum=0,x=Math.round((w-mm.items.length*PITCH+(PITCH-BW))/2);
     if(prevYear!==null&&mm.y!==prevYear){
       var lbl=function(y){return D(y)+(y===now.y?' '+L('سال جاری'):y===now.y-1?' '+L('سال قبل'):'')};
       h+='<div class="cyl"></div><div class="cylab" style="left:auto;right:calc(100% + 6px);text-align:right">'+lbl(prevYear)+'</div><div class="cylab" style="left:6px;font-weight:700">'+lbl(mm.y)+'</div>';
@@ -1481,7 +1481,7 @@ function barsHTML(months,H){
       x+=PITCH;
     });
     var net=mm.R-mm.P;
-    h+='<div class="cmsum" style="top:22px"><div style="color:'+BLUE+'">'+KL('read')+' '+money(mm.R)+'</div><div style="color:var(--bad)">'+KL('paid')+' '+money(mm.P)+'</div><div>'+L('مانده')+' '+money(net)+'</div></div>';
+    h+='<div class="cmsum" style="top:22px"><div style="display:flex;justify-content:space-between;gap:8px;color:'+BLUE+'"><span>'+KL('read')+' '+money(mm.R)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(mm.rc)+' '+L('حواله')+'</span></div><div style="display:flex;justify-content:space-between;gap:8px;color:var(--bad)"><span>'+KL('paid')+' '+money(mm.P)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(mm.pc)+' '+L('پرداخت')+'</span></div><div>'+L('مانده')+' '+money(net)+'</div></div>';
     function cmp(nm,a,b,col){
       if(!prev||!b)return '<div style="color:var(--mu)">'+nm+' —</div>';
       var pc=Math.round((a-b)/b*100);
@@ -1502,8 +1502,8 @@ function dayChart(c){
   var list=items.filter(function(it){return it.date===day}).sort(function(p,q){return p.ts<q.ts?-1:p.ts>q.ts?1:0});
   var head='<div class="gsec" style="margin:0 0 6px;display:flex;justify-content:space-between;align-items:center"><span>'+L('نمودار')+(day?' — '+(day===today?L('امروز'):fmtDate(day)):'')+'</span><span class="mu" style="font-size:12px">'+L('بزن تا همه را ببینی')+' ‹</span></div>';
   if(!list.length)return '<div class="card trend" data-act="allMonths" style="cursor:pointer">'+head+'<div class="mu" style="padding:14px 0;text-align:center;font-size:13px">'+L('هنوز حواله‌ای ثبت نشده است.')+'</div></div>';
-  var R=0,P=0,cum=0,lo=0,hi=0,H=84,PITCH=26,BW=16,BLUE='#3b9cff';
-  list.forEach(function(it){if(it.k==='r'){R+=it.a;cum+=it.a}else{P+=it.a;cum-=it.a}lo=Math.min(lo,cum);hi=Math.max(hi,cum)});
+  var R=0,P=0,RC=0,PC=0,cum=0,lo=0,hi=0,H=84,PITCH=26,BW=16,BLUE='#3b9cff';
+  list.forEach(function(it){if(it.k==='r'){R+=it.a;RC++;cum+=it.a}else{P+=it.a;PC++;cum-=it.a}lo=Math.min(lo,cum);hi=Math.max(hi,cum)});
   var rng=Math.max(hi-lo,1),TOP=14,BOT=16;
   function Y(v){return TOP+(hi-v)/rng*H}
   cum=0;var bars='',x=6;
@@ -1517,7 +1517,7 @@ function dayChart(c){
   });
   var base=Y(0);
   return '<div class="card trend" data-act="allMonths" style="cursor:pointer">'+head+
-    '<div style="display:flex;gap:10px;align-items:center;direction:rtl"><div style="flex:1;font-size:12px;line-height:1.7"><div style="color:'+BLUE+'">'+KL('read')+' '+money(R)+'</div><div style="color:var(--bad)">'+KL('paid')+' '+money(P)+'</div><div>'+L('مانده')+' '+money(R-P)+'</div></div>'+
+    '<div style="display:flex;gap:10px;align-items:center;direction:rtl"><div style="flex:1;font-size:12px;line-height:1.7"><div style="display:flex;justify-content:space-between;gap:8px;color:'+BLUE+'"><span>'+KL('read')+' '+money(R)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(RC)+' '+L('حواله')+'</span></div><div style="display:flex;justify-content:space-between;gap:8px;color:var(--bad)"><span>'+KL('paid')+' '+money(P)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(PC)+' '+L('پرداخت')+'</span></div><div>'+L('مانده')+' '+money(R-P)+'</div></div>'+
     '<div style="position:relative;direction:ltr;height:'+(TOP+H+BOT)+'px;width:'+Math.max(x+6,60)+'px;flex:0 0 auto"><i style="position:absolute;left:0;right:0;top:'+base.toFixed(1)+'px;border-top:1px solid var(--bd)"></i>'+bars+'</div></div></div>';
 }
 function trendChart(c){return dayChart(c)}
@@ -2758,7 +2758,7 @@ A.dlRep=function(){
 /* closing a month */
 A.allMonths=function(){
   var cur=stack[stack.length-1],c=co(cur.id||cur.cid);if(!c)return;
-  openFull('<h2 class="mh">'+L('نمودار حواله و پرداخت')+'</h2><div class="card">'+barsHTML(chartData(c),340)+'</div>');
+  openFull('<h2 class="mh">'+L('نمودار حواله و پرداخت')+'</h2><div class="card">'+barsHTML(chartData(c),Math.max(150,Math.min(340,window.innerHeight-330)))+'</div>');
 };
 A.barTip=function(el){toast(el.dataset.tip)};
 A.closeMonth=function(){
