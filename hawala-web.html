@@ -78,7 +78,8 @@ button{cursor:pointer}
 .bscroll{flex:1;overflow-x:auto;position:relative;direction:rtl;-webkit-overflow-scrolling:touch}.bplot{position:relative;display:block}.bgrid{position:absolute;top:0;left:0;right:0;pointer-events:none}
 .brow{display:flex;direction:rtl;position:relative}.bm{flex:1 1 0;min-width:0}.bpair{display:flex;gap:6px;align-items:flex-end;justify-content:center;position:relative}.bc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:34px;height:100%}.bc small{font-size:9px;color:var(--mu);margin-bottom:2px;white-space:nowrap;direction:ltr}.bb{width:100%;border-radius:6px 6px 0 0;min-height:0}
 .bl{text-align:center;margin-top:8px;font-size:12px}.bl span{display:block;color:var(--mu);font-size:10px;margin-top:2px}.bleg{display:flex;gap:14px;font-size:12px;margin-top:10px}.bleg b{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}.bcmp{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);font-size:12px;color:var(--mu)}
-html,body{touch-action:pan-x pan-y}.czoom{overflow-x:auto;touch-action:pan-x pan-y}.cwrap{display:flex;direction:ltr}.caxis{position:relative;width:70px;flex:0 0 70px;font-size:9px;color:var(--mu);text-align:right;direction:ltr}.caxis span{white-space:nowrap}
+html,body{touch-action:pan-x pan-y}.czoom{touch-action:none}@media (orientation:landscape) and (max-height:560px){.sheet.full:has(.chartfull){max-width:none;width:100%;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px))}.sheet.full:has(.chartfull) h2.mh{margin:0 0 6px;font-size:16px;padding-top:2px}.sheet.full:has(.chartfull) .card{padding:6px 8px}.sheet.full:has(.chartfull) .bleg{margin-top:4px}}
+.cwrap{display:flex;direction:ltr}.caxis{position:relative;width:70px;flex:0 0 70px;font-size:9px;color:var(--mu);text-align:right;direction:ltr}.caxis span{white-space:nowrap}
 .cscroll{flex:1;min-width:0;overflow-x:auto;direction:rtl;-webkit-overflow-scrolling:touch}.cplot{position:relative;display:flex;direction:ltr;width:max-content;min-width:100%;justify-content:flex-start}
 .cgrid{position:absolute;inset:0;pointer-events:none}.cmon{position:relative;flex:0 0 auto}
 .cbar{position:absolute;width:9px;border-radius:2px;min-height:2px}.cval{position:absolute;z-index:2;width:9px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:8px;color:var(--mu);white-space:nowrap;direction:ltr}
@@ -1454,8 +1455,8 @@ function shortNum(n){
   if(n>=1000){var w=Math.round(n/10)/100;return D(w)+'K'}
   return D(n);
 }
-function barsHTML(months,H){
-  var BLUE='#3b9cff',PITCH=13,BW=9,HEAD=86,FOOT=92,lo=0,hi=0;
+function plotHTML(months,H,z,cmpct){
+  var BLUE='#3b9cff',PITCH=Math.round(13*z),BW=Math.round(9*z),HEAD=cmpct?86:112,FOOT=cmpct?72:92,lo=0,hi=0;
   months.forEach(function(mm){var cum=0;mm.items.forEach(function(it){cum+=it.k==='r'?it.a:-it.a;lo=Math.min(lo,cum);hi=Math.max(hi,cum);mm._peak=1})});
   var span=Math.max(hi-lo,1),st=niceStep(span),minV=Math.floor(lo/st)*st,maxV=Math.max(Math.ceil(hi/st)*st,minV+st),rng=maxV-minV;
   function Y(v){return HEAD+(maxV-v)/rng*H}
@@ -1469,30 +1470,38 @@ function barsHTML(months,H){
     var w=Math.max(176,mm.items.length*PITCH+16),h='',cum=0,x=Math.round((w-mm.items.length*PITCH+(PITCH-BW))/2);
     if(prevYear!==null&&mm.y!==prevYear){
       var lbl=function(y){return D(y)+(y===now.y?' '+L('سال جاری'):y===now.y-1?' '+L('سال قبل'):'')};
-      h+='<div class="cyl"></div><div class="cylab" style="left:auto;right:calc(100% + 6px);text-align:right">'+lbl(prevYear)+'</div><div class="cylab" style="left:6px;font-weight:700">'+lbl(mm.y)+'</div>';
+      h+='<div class="cyl"></div><div class="cylab" style="top:'+(HEAD+3)+'px;left:auto;right:calc(100% + 6px);text-align:right">'+lbl(prevYear)+'</div><div class="cylab" style="top:'+(HEAD+3)+'px;left:6px;font-weight:700">'+lbl(mm.y)+'</div>';
     }else if(prevYear!==null){h+='<div class="cml"></div>'}
     mm.items.forEach(function(it){
       var l,u,col;
       if(it.k==='r'){l=cum;cum+=it.a;u=cum;col=BLUE}else{u=cum;cum-=it.a;l=cum;col='var(--bad)'}
       var yt=Y(u),yb=Y(l),tip=fmtDate(it.date)+' — '+KL(it.k==='r'?'read':'paid')+': '+money(it.a);
-      h+='<div class="cbar" data-act="barTip" data-tip="'+esc(tip)+'" style="left:'+x+'px;top:'+yt.toFixed(1)+'px;height:'+Math.max(yb-yt,2).toFixed(1)+'px;background:'+col+'"></div>'+
-         '<div class="cval" style="left:'+x+'px;bottom:'+(HT-yt+2).toFixed(1)+'px">'+shortNum(it.a)+'</div>'+
-         '<div class="cday" style="left:'+(x-2)+'px;top:'+(yb+2).toFixed(1)+'px">'+D(it.d)+'</div>';
+      h+='<div class="cbar" data-act="barTip" data-tip="'+esc(tip)+'" style="width:'+BW+'px;left:'+x+'px;top:'+yt.toFixed(1)+'px;height:'+Math.max(yb-yt,2).toFixed(1)+'px;background:'+col+'"></div>'+
+         '<div class="cval" style="width:'+BW+'px;left:'+x+'px;bottom:'+(HT-yt+2).toFixed(1)+'px">'+shortNum(it.a)+'</div>'+
+         '<div class="cday" style="width:'+PITCH+'px;left:'+(x-Math.round((PITCH-BW)/2))+'px;top:'+(yb+2).toFixed(1)+'px">'+D(it.d)+'</div>';
       x+=PITCH;
     });
     var net=mm.R-mm.P;
-    h+='<div class="cmsum" style="top:22px"><div style="display:flex;justify-content:space-between;gap:8px;color:'+BLUE+'"><span>'+KL('read')+' '+money(mm.R)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(mm.rc)+' '+L('حواله')+'</span></div><div style="display:flex;justify-content:space-between;gap:8px;color:var(--bad)"><span>'+KL('paid')+' '+money(mm.P)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(mm.pc)+' '+L('پرداخت')+'</span></div><div>'+L('مانده')+' '+money(net)+'</div></div>';
+    h+='<div class="cmsum" style="top:'+(cmpct?4:22)+'px"><div style="color:'+BLUE+'">'+KL('read')+' '+money(mm.R)+'</div><div style="color:var(--bad)">'+KL('paid')+' '+money(mm.P)+'</div><div>'+L('مانده')+' '+money(net)+'</div><div style="color:#c58cff;margin-top:3px">'+L('تعداد حواله خواندگی')+': '+D(mm.rc)+'</div><div style="color:#c58cff">'+L('تعداد پرداختی')+': '+D(mm.pc)+'</div></div>';
     function cmp(nm,a,b,col){
       if(!prev||!b)return '<div style="color:var(--mu)">'+nm+' —</div>';
       var pc=Math.round((a-b)/b*100);
       return '<div style="color:'+col+'">'+nm+' '+D(Math.abs(pc))+'٪ '+L(pc>=0?'بیشتر':'کمتر')+' '+(pc>=0?'▲':'▼')+'</div>';
     }
-    h+='<div class="cfoot" style="top:'+(HEAD+H+24)+'px"><b>'+esc(names[mm.m-1])+'</b>'+(prev?cmp(KL('read'),mm.R,prev.R,BLUE)+cmp(KL('paid'),mm.P,prev.P,'var(--bad)'):'<div style="color:var(--mu)">'+L('ماه اول')+'</div>')+'</div>';
+    h+='<div class="cfoot" style="top:'+(HEAD+H+(cmpct?16:24))+'px"><b>'+esc(names[mm.m-1])+'</b>'+(prev?cmp(KL('read'),mm.R,prev.R,BLUE)+cmp(KL('paid'),mm.P,prev.P,'var(--bad)'):'<div style="color:var(--mu)">'+L('ماه اول')+'</div>')+'</div>';
     blocks+='<div class="cmon" style="width:'+w+'px;height:'+HT+'px">'+h+'</div>';
     prev=mm;prevYear=mm.y;
   });
-  return '<div class="czoom"><div class="cwrap" style="height:'+HT+'px"><div class="caxis" style="height:'+HT+'px">'+ax+'</div><div class="cscroll"><div class="cplot" style="height:'+HT+'px"><div class="cgrid">'+grid+'</div>'+blocks+'</div></div></div></div>'+
-    '<div class="bleg"><span><b style="background:'+BLUE+'"></b> '+KL('read')+' ('+L('بالا')+')</span><span><b style="background:var(--bad)"></b> '+KL('paid')+' ('+L('پایین')+')</span></div>';
+  return '<div class="cwrap" style="height:'+HT+'px"><div class="caxis" style="height:'+HT+'px">'+ax+'</div><div class="cscroll"><div class="cplot" style="height:'+HT+'px"><div class="cgrid">'+grid+'</div>'+blocks+'</div></div></div>';
+}
+function legHTML(){var BLUE='#3b9cff';
+  return '<div class="bleg"><span><b style="background:'+BLUE+'"></b> '+KL('read')+' ('+L('بالا')+')</span><span><b style="background:var(--bad)"></b> '+KL('paid')+' ('+L('پایین')+')</span></div>';
+}
+
+var chartCtx=null;
+function barsHTML(months,H,cmpct){
+  chartCtx={months:months,H:H,cmp:!!cmpct,z:1};
+  return '<div class="czoom chartfull">'+plotHTML(months,H,1,cmpct)+'</div>'+legHTML();
 }
 function dayChart(c){
   var months=chartData(c),items=[];
@@ -1502,7 +1511,7 @@ function dayChart(c){
   var list=items.filter(function(it){return it.date===day}).sort(function(p,q){return p.ts<q.ts?-1:p.ts>q.ts?1:0});
   var head='<div class="gsec" style="margin:0 0 6px;display:flex;justify-content:space-between;align-items:center"><span>'+L('نمودار')+(day?' — '+(day===today?L('امروز'):fmtDate(day)):'')+'</span><span class="mu" style="font-size:12px">'+L('بزن تا همه را ببینی')+' ‹</span></div>';
   if(!list.length)return '<div class="card trend" data-act="allMonths" style="cursor:pointer">'+head+'<div class="mu" style="padding:14px 0;text-align:center;font-size:13px">'+L('هنوز حواله‌ای ثبت نشده است.')+'</div></div>';
-  var R=0,P=0,RC=0,PC=0,cum=0,lo=0,hi=0,H=84,PITCH=26,BW=16,BLUE='#3b9cff';
+  var R=0,P=0,RC=0,PC=0,cum=0,lo=0,hi=0,H=96,PITCH=26,BW=16,BLUE='#3b9cff';
   list.forEach(function(it){if(it.k==='r'){R+=it.a;RC++;cum+=it.a}else{P+=it.a;PC++;cum-=it.a}lo=Math.min(lo,cum);hi=Math.max(hi,cum)});
   var rng=Math.max(hi-lo,1),TOP=14,BOT=16;
   function Y(v){return TOP+(hi-v)/rng*H}
@@ -1517,7 +1526,7 @@ function dayChart(c){
   });
   var base=Y(0);
   return '<div class="card trend" data-act="allMonths" style="cursor:pointer">'+head+
-    '<div style="display:flex;gap:10px;align-items:center;direction:rtl"><div style="flex:1;font-size:12px;line-height:1.7"><div style="display:flex;justify-content:space-between;gap:8px;color:'+BLUE+'"><span>'+KL('read')+' '+money(R)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(RC)+' '+L('حواله')+'</span></div><div style="display:flex;justify-content:space-between;gap:8px;color:var(--bad)"><span>'+KL('paid')+' '+money(P)+'</span><span style="color:#c58cff;white-space:nowrap">'+D(PC)+' '+L('پرداخت')+'</span></div><div>'+L('مانده')+' '+money(R-P)+'</div></div>'+
+    '<div style="display:flex;gap:10px;align-items:center;direction:rtl"><div style="flex:1;font-size:12px;line-height:1.7"><div style="color:'+BLUE+'">'+KL('read')+' '+money(R)+'</div><div style="color:var(--bad)">'+KL('paid')+' '+money(P)+'</div><div>'+L('مانده')+' '+money(R-P)+'</div><div style="color:#c58cff;margin-top:3px">'+L('تعداد حواله خواندگی')+': '+D(RC)+'</div><div style="color:#c58cff">'+L('تعداد پرداختی')+': '+D(PC)+'</div></div></div>'+
     '<div style="position:relative;direction:ltr;height:'+(TOP+H+BOT)+'px;width:'+Math.max(x+6,60)+'px;flex:0 0 auto"><i style="position:absolute;left:0;right:0;top:'+base.toFixed(1)+'px;border-top:1px solid var(--bd)"></i>'+bars+'</div></div></div>';
 }
 function trendChart(c){return dayChart(c)}
@@ -2689,7 +2698,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
   document.addEventListener('touchstart',function(e){
     st=null;
     if(!sheetEl||sheetEl.classList.contains('side')||rowDragging||e.touches.length!==1)return;
-    var sh=sheetEl.querySelector('.sheet');if(!sh||!sh.contains(e.target))return;
+    var sh=sheetEl.querySelector('.sheet');if(!sh||!sh.contains(e.target)||(e.target.closest&&e.target.closest('.czoom')))return;
     var t=e.touches[0];st={y:t.clientY,x:t.clientX,sh:sh,top:sh.scrollTop,drag:false,t:Date.now(),dy:0};
   },{passive:true});
   document.addEventListener('touchmove',function(e){
@@ -2758,7 +2767,7 @@ A.dlRep=function(){
 /* closing a month */
 A.allMonths=function(){
   var cur=stack[stack.length-1],c=co(cur.id||cur.cid);if(!c)return;
-  openFull('<h2 class="mh">'+L('نمودار حواله و پرداخت')+'</h2><div class="card">'+barsHTML(chartData(c),Math.max(150,Math.min(340,window.innerHeight-330)))+'</div>');
+  openFull('<h2 class="mh">'+L('نمودار حواله و پرداخت')+'</h2><div class="card">'+(function(){var ls=window.innerWidth>window.innerHeight&&window.innerHeight<560;return barsHTML(chartData(c),ls?Math.max(110,window.innerHeight-230):Math.max(150,Math.min(340,window.innerHeight-330)),ls)})()+'</div>');
 };
 A.barTip=function(el){toast(el.dataset.tip)};
 A.closeMonth=function(){
@@ -3066,19 +3075,51 @@ window.addEventListener('popstate',function(){
   if(Date.now()-exitArm<2500){exitArm=0;history.back();return}
   exitArm=Date.now();fwd();toast('برای خروج دوباره بزنید');
 });
-/* pinch-zoom only inside the chart */
+/* inside the chart: one finger pans, two fingers zoom (the chart is re-drawn bigger, axis text keeps its size).
+   Pointer events + capture on the chart box, so the gesture survives the re-draw */
 (function(){
-  var g=null;
-  function dist(t){var dx=t[0].clientX-t[1].clientX,dy=t[0].clientY-t[1].clientY;return Math.sqrt(dx*dx+dy*dy)}
-  document.addEventListener('touchstart',function(e){
-    if(e.touches.length!==2)return;var z=e.target.closest&&e.target.closest('.czoom');if(!z)return;
-    var w=z.querySelector('.cwrap');g={w:w,d0:dist(e.touches),z0:parseFloat(w.dataset.z||1)};
-  },{passive:true});
-  document.addEventListener('touchmove',function(e){
-    if(!g||e.touches.length!==2)return;e.preventDefault();
-    var z=Math.max(1,Math.min(3,g.z0*dist(e.touches)/g.d0));g.w.style.zoom=z;g.w.dataset.z=z;
-  },{passive:false});
-  document.addEventListener('touchend',function(e){if(e.touches.length<2)g=null},{passive:true});
+  var pts={},n=0,host=null,pn=null,g=null,raf=0;
+  function two(){var k=Object.keys(pts);return k.length>=2?[pts[k[0]],pts[k[1]]]:null}
+  function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy)}
+  function draw(){
+    raf=0;if(!g||!chartCtx||!host)return;
+    var sc=host.querySelector('.cscroll'),sl=sc?sc.scrollLeft:0,prev=chartCtx.z,z=g.z;
+    chartCtx.z=z;host.innerHTML=plotHTML(chartCtx.months,chartCtx.H*z,z,chartCtx.cmp);
+    var sc2=host.querySelector('.cscroll');if(sc2)sc2.scrollLeft=sl*(z/prev);
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType!=='touch'||!chartCtx)return;
+    var h=e.target.closest&&e.target.closest('.czoom');if(!h)return;
+    if(!host||!document.body.contains(host)){host=h;pts={}}
+    if(h!==host){host=h;pts={}}
+    pts[e.pointerId]={x:e.clientX,y:e.clientY};n=Object.keys(pts).length;
+    if(n===1){
+      var sc=host.querySelector('.cscroll'),sh=host.closest('.sheet');
+      pn={id:e.pointerId,x:e.clientX,y:e.clientY,sc:sc,sh:sh,sl:sc?sc.scrollLeft:0,st:sh?sh.scrollTop:0,moved:false};g=null;
+    }else if(n===2){
+      pn=null;var t=two();g={d0:dist(t[0],t[1]),z0:chartCtx.z,z:chartCtx.z};
+      Object.keys(pts).forEach(function(id){try{host.setPointerCapture(Number(id))}catch(_){}});
+    }
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(!pts[e.pointerId])return;
+    pts[e.pointerId]={x:e.clientX,y:e.clientY};
+    var t=two();
+    if(g&&t){g.z=Math.max(1,Math.min(4,g.z0*dist(t[0],t[1])/g.d0));if(!raf)raf=requestAnimationFrame(draw);return}
+    if(pn&&pn.id===e.pointerId){
+      var dx=e.clientX-pn.x,dy=e.clientY-pn.y;
+      if(!pn.moved&&Math.abs(dx)<6&&Math.abs(dy)<6)return;
+      if(!pn.moved){pn.moved=true;try{host.setPointerCapture(e.pointerId)}catch(_){}}
+      if(pn.sc)pn.sc.scrollLeft=pn.sl-dx;
+      if(pn.sh)pn.sh.scrollTop=pn.st-dy;
+    }
+  },true);
+  function up(e){
+    if(!pts[e.pointerId])return;delete pts[e.pointerId];n=Object.keys(pts).length;
+    if(n<2)g=null;if(n===0)pn=null;
+  }
+  document.addEventListener('pointerup',up,true);
+  document.addEventListener('pointercancel',up,true);
 })();
 
 if(!storageOk)setTimeout(function(){toast('ذخیره‌سازی مرورگر فعال نیست؛ پشتیبان بگیرید')},600);
