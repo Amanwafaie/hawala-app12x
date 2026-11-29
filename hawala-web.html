@@ -144,7 +144,7 @@ button.card{width:100%;text-align:start}
 .rem{margin-top:10px}
 .rem-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .rno{font-weight:700;color:var(--mu)}
-.ramt{font-weight:700;font-size:18px}
+.ramt{font-weight:700;font-size:18px;color:#5b7cff}.hs-ind{color:#5b7cff}
 .rem-mid{font-size:14px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rem-mid .pl{color:var(--mu);font-size:12px}
 .rem-by{text-align:center;font-size:12px;color:var(--mu);margin-top:6px;direction:ltr;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -672,7 +672,9 @@ var T={
 'ثبت حسابی؟':'Save settlement?','حوالهٔ':'remittances','بعد از ثبت، این حواله‌ها دوباره حساب نمی‌شوند. اگر اشتباهی بود، از صفحهٔ همین حسابی می‌توانی آن را برگردانی.':'After saving, these remittances will not be counted again. If it was a mistake, you can undo it from the settlement page.',
 'آزاد کردن حواله‌ها؟':'Release remittances?','آزاد کردن':'Release','آزاد شد':'Released','برگرداندن این حسابی؟':'Undo this settlement?','برگرداندن':'Undo','برگرداندن (اشتباهی بود)':'Undo (it was a mistake)','حسابی برگردانده شد':'Settlement undone','حسابی ساخته شد':'Settlement created',
 'حوالهٔ حساب‌شده در هیچ حسابی نیست':'settled remittances are in no settlement','ساختن حسابی از آن‌ها':'Create settlement from them',
-'همهٔ حواله‌هایی که هنوز در حسابیِ قبلی نیامده‌اند، تا همین الان، یک‌جا ذخیره می‌شوند. حسابیِ قبلی به این اضافه نمی‌شود و حواله‌ها حذف نمی‌شوند.':'All remittances not yet included in a previous settlement are saved together, up to now. Previous settlements are not added, and no remittance is deleted.','حوالهٔ بسته‌نشده‌ای نیست.':'No unsettled remittances.'
+'همهٔ حواله‌هایی که هنوز در حسابیِ قبلی نیامده‌اند، تا همین الان، یک‌جا ذخیره می‌شوند. حسابیِ قبلی به این اضافه نمی‌شود و حواله‌ها حذف نمی‌شوند.':'All remittances not yet included in a previous settlement are saved together, up to now. Previous settlements are not added, and no remittance is deleted.','حوالهٔ بسته‌نشده‌ای نیست.':'No unsettled remittances.',
+'امروز حواله‌ای ثبت نشده است.':'No remittance registered today.',
+'صفر':'Zero'
 };
 function L(s){return (db.lang==='en'&&T.hasOwnProperty(s))?T[s]:s}
 var THEMES={night:'شب طلایی',x:'سیاه توییتر'};
@@ -1527,10 +1529,10 @@ function dayChart(c){
   var months=chartData(c),items=[];
   months.forEach(function(m){m.items.forEach(function(it){items.push(it)})});
   var today=todayISO(),last=items.length?items.reduce(function(x,y){return y.date>x?y.date:x},''):'';
-  var day=items.some(function(it){return it.date===today})?today:last;
+  var day=today;
   var list=items.filter(function(it){return it.date===day}).sort(function(p,q){return p.ts<q.ts?-1:p.ts>q.ts?1:0});
   var head='<div class="gsec" style="margin:0 0 6px;display:flex;justify-content:space-between;align-items:center"><span>'+L('نمودار')+(day?' — '+(day===today?L('امروز'):fmtDate(day)):'')+'</span><span class="mu" style="font-size:12px">'+L('بزن تا همه را ببینی')+' ‹</span></div>';
-  if(!list.length)return '<div class="card trend" data-act="allMonths" style="cursor:pointer">'+head+'<div class="mu" style="padding:14px 0;text-align:center;font-size:13px">'+L('هنوز حواله‌ای ثبت نشده است.')+'</div></div>';
+  if(!list.length)return '<div class="card trend" data-act="allMonths" style="cursor:pointer">'+head+'<div class="mu" style="padding:14px 0;text-align:center;font-size:13px">'+(items.length?L('امروز حواله‌ای ثبت نشده است.'):L('هنوز حواله‌ای ثبت نشده است.'))+'</div></div>';
   var R=0,P=0,RC=0,PC=0,cum=0,lo=0,hi=0,H=96,PITCH=26,BW=16,BLUE='#3b9cff';
   list.forEach(function(it){if(it.k==='r'){R+=it.a;RC++;cum+=it.a}else{P+=it.a;PC++;cum-=it.a}lo=Math.min(lo,cum);hi=Math.max(hi,cum)});
   var rng=Math.max(hi-lo,1),TOP=14,BOT=16;
@@ -1665,7 +1667,7 @@ V.list=function(p){
   var q=ui.listSearchOpen?ui.listQ:'';
   var list=q?full.filter(function(r){return norm(r.sender+' '+r.receiver+' '+r.no+' '+r.place+' '+r.notes+' '+r.fatherName).indexOf(norm(q))>-1}):full;
   return header((db.lang==='en'?'Remittances — ':'حواله‌های ')+KL(p.kind),{back:true,actions:['<button class="ib" data-act="toggleListSearch" aria-label="'+L('جستجو')+'">'+I.search+'</button>']})+
-  '<main><div class="card sumbar vs"><div class="sb1"><small>'+L('جمع مبلغ (افغانی)')+'</small><b>'+money(t.total)+'</b></div><div class="sb2"><small>'+L('تعداد')+'</small><b>'+D(t.count)+'</b></div></div>'+
+  '<main><div class="card sumbar vs"><div class="sb1"><small>'+L('جمع مبلغ (افغانی)')+'</small><b class="hs-ind">'+money(t.total)+'</b></div><div class="hs-sub" style="text-align:end;margin:-2px 0 8px;line-height:1.7;color:#5b7cff">'+(t.total>0?words(t.total):L('صفر'))+' '+L('افغانی')+'</div><div class="sb2"><small>'+L('تعداد')+'</small><b class="hs-ind">'+D(t.count)+'</b></div></div>'+
   (ui.listSearchOpen?'<div class="field search"><input id="lq" type="search" placeholder="'+L('جستجو در این لیست')+'" value="'+esc(ui.listQ)+'" autocomplete="off"></div>':'')+
   '<div id="rlist">'+(full.length?remRows(list):'<div class="empty"><b>'+L('حواله‌ای ثبت نشده')+'</b>'+L('با «ثبت حواله» اولین مورد را اضافه کنید.')+'</div>')+'</div>'+
   '<button class="fab no-print" data-act="newRem" aria-label="'+L('ثبت حواله')+'">'+I.plus+'</button>'+
