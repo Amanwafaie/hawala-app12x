@@ -220,6 +220,13 @@ html.navanim body{overflow-x:hidden}
 .taBox{width:100%;min-height:140px;border-radius:12px;border:1px solid var(--bd);background:var(--s2);padding:10px;font-size:14px;direction:ltr;text-align:left}
 .mini{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--bd);font-size:14px}
 .sec{margin:18px 0 4px;font-size:15px;font-weight:700}
+.hs-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;padding:9px 0;border-top:1px solid var(--bd);font-size:14px;line-height:1.9;word-break:break-word}.hs-line b{font-weight:700}.hs-sp{color:var(--mu);font-style:normal;margin:0 3px}.hs-n{color:var(--mu);font-size:12.5px;margin-inline-end:6px}
+.hs-rec{border:1px solid var(--bd);background:var(--s2);border-radius:12px;padding:9px 12px;margin-top:8px;font-size:14px}
+.hs-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:5px;margin-bottom:3px;border-bottom:1px dashed var(--bd)}
+.hs-no{font-size:15px}.hs-amt{font-size:16px}
+.hs-r{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.hs-r span{color:var(--mu);flex:none}.hs-r b{font-weight:600;text-align:end;word-break:break-word}
+.hs-tot{display:flex;justify-content:space-between;padding:10px 12px;margin-top:8px;border-radius:12px;border:2px solid var(--bd);font-weight:700}
+.hs-sub{display:block;font-size:12.5px;font-weight:400;color:var(--mu);margin-top:1px}
 
 .toast{position:fixed;inset-inline:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;justify-content:center;pointer-events:none}
 .toast span{background:var(--tx);color:var(--bg);padding:9px 18px;border-radius:12px;font-size:14px;font-weight:500;max-width:88vw;box-shadow:0 6px 24px rgba(0,0,0,.3)}
@@ -478,7 +485,7 @@ function g2j(gy,gm,gd){
 }
 var W1=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
 var W10=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
-var W100=['','صد','دویست','سیصد','چهارصد','پانصد','ششصد','هفتصد','هشتصد','نهصد'];
+var W100=['','صد','دوصد','سه‌صد','چهارصد','پنج‌صد','شش‌صد','هفت‌صد','هشت‌صد','نه‌صد'];
 var WS=['','هزار','میلیون','میلیارد','تریلیون'];
 function w3(n){
   var p=[],h=Math.floor(n/100),r=n%100;
@@ -654,6 +661,18 @@ var T={
 'برنامه قفل است':'App is Locked','برای ادامه، هویت خود را تأیید کنید.':'Verify your identity to continue.',
 'باز کردن با اثر انگشت':'Unlock with Fingerprint','رمز عبور را وارد کنید':'Enter PIN','باز کردن':'Unlock',
 'رمز اشتباه است':'Incorrect PIN','تأیید هویت ناموفق بود، دوباره تلاش کنید':'Verification failed, try again',
+'حسابی':'Settlement','حسابی‌های بسته‌شده':'Settlements','دیدن حسابی‌های قبلی':'View previous settlements','ثبت حسابی':'Save Settlement','تاریخ درست نیست':'Date is not valid',
+'همهٔ حواله‌هایی که هنوز در حسابیِ قبلی نیامده‌اند، تا تاریخ زیر، یک‌جا ذخیره می‌شوند. حسابیِ قبلی به این اضافه نمی‌شود و حواله‌ها حذف نمی‌شوند.':'All remittances not yet included in a previous settlement, up to the date below, are saved together. Previous settlements are not added, and no remittance is deleted.',
+'حواله‌ها تا این تاریخ (با خودِ این روز) حساب می‌شوند:':'Remittances up to this date (inclusive):','تا این تاریخ حوالهٔ بسته‌نشده‌ای نیست.':'No unsettled remittances up to this date.',
+'حوالهٔ بعد از این تاریخ، در حسابیِ بعدی می‌آید.':'remittance(s) after this date go to the next settlement.',' ثبت شد':' saved','متن حساب کپی شد':'Account text copied','کپی نشد':'Copy failed','کپی متن حساب':'Copy account text',
+'هنوز حسابی بسته نشده':'No settlement yet','حذف این حسابی از تاریخچه':'Remove this settlement from history','نمبر':'No.','از نمبر':'From no.','تا':'to','از':'From','جمع':'Total','تاریخ حواله‌ها':'Remittance dates','تفاوت حساب (افغانی)':'Difference (AFN)','تفاوت حساب':'Difference',
+'فقط ثبت این حسابی پاک می‌شود. حواله‌ها دست نمی‌خورند و در حسابیِ بعدی دوباره می‌آیند.':'Only this settlement record is removed. Remittances are untouched and will appear in the next settlement.',
+'این حساب در تاریخ':'This account was closed on','بسته شد':'',
+'فقط ثبت این حساب از تاریخچه پاک می‌شود. حواله‌های این حساب قبلاً حساب شده‌اند و در حسابیِ بعدی یا حساب جاری دوباره نمی‌آیند.':'Only this settlement record is removed. Its remittances were already settled and will not appear again in a later settlement.',
+'ثبت حسابی؟':'Save settlement?','حوالهٔ':'remittances','بعد از ثبت، این حواله‌ها دوباره حساب نمی‌شوند. اگر اشتباهی بود، از صفحهٔ همین حسابی می‌توانی آن را برگردانی.':'After saving, these remittances will not be counted again. If it was a mistake, you can undo it from the settlement page.',
+'آزاد کردن حواله‌ها؟':'Release remittances?','آزاد کردن':'Release','آزاد شد':'Released','برگرداندن این حسابی؟':'Undo this settlement?','برگرداندن':'Undo','برگرداندن (اشتباهی بود)':'Undo (it was a mistake)','حسابی برگردانده شد':'Settlement undone','حسابی ساخته شد':'Settlement created',
+'حوالهٔ حساب‌شده در هیچ حسابی نیست':'settled remittances are in no settlement','ساختن حسابی از آن‌ها':'Create settlement from them',
+'همهٔ حواله‌هایی که هنوز در حسابیِ قبلی نیامده‌اند، تا همین الان، یک‌جا ذخیره می‌شوند. حسابیِ قبلی به این اضافه نمی‌شود و حواله‌ها حذف نمی‌شوند.':'All remittances not yet included in a previous settlement are saved together, up to now. Previous settlements are not added, and no remittance is deleted.','حوالهٔ بسته‌نشده‌ای نیست.':'No unsettled remittances.'
 };
 function L(s){return (db.lang==='en'&&T.hasOwnProperty(s))?T[s]:s}
 var THEMES={night:'شب طلایی',x:'سیاه توییتر'};
@@ -718,7 +737,7 @@ function cleanList(a){
       place:String(r.place||'').slice(0,100),notes:String(r.notes||'').slice(0,500),
       time:/^\d{2}:\d{2}$/.test(r.time||'')?r.time:'',phone:String(r.phone||'').slice(0,30),phoneLabel:String(r.phoneLabel||'').slice(0,60),custPhone:String(r.custPhone||'').slice(0,30),
       shares:Math.max(0,Math.floor(Number(r.shares)||0)),edited:!!r.edited,editedAt:String(r.editedAt||''),
-      createdBy:String(r.createdBy||'').slice(0,80),editedBy:String(r.editedBy||'').slice(0,80)
+      createdBy:String(r.createdBy||'').slice(0,80),editedBy:String(r.editedBy||'').slice(0,80),settled:!!r.settled
     };
   });
 }
@@ -732,7 +751,8 @@ function cleanClosed(a){
       readCount:n(x.readCount),readTotal:n(x.readTotal),paidCount:n(x.paidCount),paidTotal:n(x.paidTotal),
       diff:diff,status:statusOf(diff),
       moveReadTotal:n(x.moveReadTotal),movePaidTotal:n(x.movePaidTotal),
-      readList:cleanList(x.readList),paidList:cleanList(x.paidList),note:String(x.note||'').slice(0,2000)
+      readList:cleanList(x.readList),paidList:cleanList(x.paidList),note:String(x.note||'').slice(0,2000),
+      kind:x.kind==='batch'?'batch':'',seq:Math.max(0,n(x.seq))
     };
   });
 }
@@ -1268,7 +1288,7 @@ themeSheet:{i:'palette',c:'#f59e0b',s:'رنگ و نمایش برنامه'},
 thresholdSheet:{i:'bell',c:'#ef4444',s:'مبلغ و روزهای پیگیری'},
 lockSheet:{i:'lock',c:'#6366f1',s:'قفل برنامه و محافظت از اطلاعات'},
 dataSheet:{i:'archive',c:'#22c55e',s:'پشتیبان، خروجی CSV و گزارش PDF'},
-openClosed:{i:'calendar',c:'#22c55e',s:'دیدن و مرور ماه‌های بسته‌شده'},
+openClosed:{i:'calendar',c:'#22c55e',s:'دیدن حسابی‌های قبلی'},
 csvAll:{i:'sheet',c:'#0ea5e9',s:'فایل جدول همهٔ حساب‌ها'},
 csvOne:{i:'sheet',c:'#0ea5e9',s:'فایل جدول این حساب'},
 togglePin:{i:'pin',c:'#f59e0b',s:'نمایش بالای فهرست'},
@@ -1628,7 +1648,7 @@ V.company=function(p){
   '<section class="card ledger" style="margin-top:12px"><div class="lr"><span>'+L('جمع خوانده‌گی')+'</span><b>'+money(s.r.total)+'</b></div><div class="lr"><span>'+L('جمع پرداختی')+'</span><b>'+money(s.p.total)+'</b></div><div class="rule"></div>'+
     '<div class="net"><span>'+L('تفاوت (افغانی)')+'</span><b>'+money(Math.abs(s.diff))+'</b>'+pill(s.st)+'</div><div class="why">'+why+'</div></section>'+
   trendChart(c)+
-  '<div class="btns" style="margin-top:14px"><button class="btn pri wide" data-act="closeMonth">'+L('بستن حساب ماه')+'</button></div>'+
+  '<div class="btns" style="margin-top:14px"><button class="btn pri wide" data-act="closeMonth">'+L('حسابی')+'</button></div>'+
   (c.note?'<div class="note" style="margin-top:6px">'+esc(c.note)+'</div>':'')+
   '</main>';
 };
@@ -1707,26 +1727,87 @@ V.form=function(p){
   '<div class="btns"><button class="btn pri" data-act="saveRem">'+L(edit?'ذخیره تغییرات':'ثبت حواله')+'</button><button class="btn" data-act="back">'+L('انصراف')+'</button></div></main>';
 };
 
+/* ---- حسابی (batch settlement) ---- */
+function closedIdSet(c){var m={};c.closed.forEach(function(x){(x.readList||[]).concat(x.paidList||[]).forEach(function(r){m[r.id]=1})});return m}
+function openPool(c,kind,cut){var m=closedIdSet(c);return c[kind].filter(function(r){return !r.settled&&!m[r.id]&&(!cut||r.date<=cut)})}
+function markSettled(c,lists){
+  var ids={};lists.forEach(function(l){(l||[]).forEach(function(r){ids[r.id]=1})});
+  ['read','paid'].forEach(function(k){c[k].forEach(function(r){if(ids[r.id]&&!r.settled){r.settled=true;r.updatedAt=nowISO()}})});
+}
+function nextSeq(c){var m=0;c.closed.forEach(function(x){if(x.kind==='batch'&&x.seq>m)m=x.seq});return m+1}
+function noNum(r){var n=parseInt(toLatin(r.no),10);return isNaN(n)?null:n}
+function byNo(a,b){var x=noNum(a),y=noNum(b);if(x==null)x=1e12;if(y==null)y=1e12;return x-y||(a.createdAt<b.createdAt?-1:a.createdAt>b.createdAt?1:0)}
+function rangeTxt(list){
+  if(!list.length)return L('موردی نبود.');
+  var ns=list.map(noNum).filter(function(n){return n!=null});
+  if(!ns.length)return D(list.length)+' '+L('حواله');
+  var a=Math.min.apply(null,ns),b=Math.max.apply(null,ns);
+  return a===b?L('نمبر')+' '+D(a):L('از نمبر')+' '+D(a)+' '+L('تا')+' '+D(b);
+}
+function spanTxt(x){
+  var d=(x.readList||[]).concat(x.paidList||[]).map(function(r){return r.date}).sort();
+  if(!d.length)return '';
+  return d[0]===d[d.length-1]?fmtDate(d[0]):L('از')+' '+fmtDate(d[0])+' '+L('تا')+' '+fmtDate(d[d.length-1]);
+}
+function closedTitle(x){
+  if(x.kind==='batch')return L('حسابی')+' '+D(x.seq);
+  if(db.dateFmt==='greg'){
+    var sp=spanTxt(x);if(sp)return sp;
+    var g=j2g(x.jy,x.jm,15);return GMONTHS[g[1]-1]+' '+D(g[0]);
+  }
+  return MONTHS[x.jm-1]+' '+D(x.jy);
+}
+function hsSummary(rl,pl,span){
+  var r=calc(rl),p=calc(pl),diff=r.total-p.total,st=statusOf(diff);
+  return (span?'<div class="mu" style="font-size:13px;margin-bottom:8px">'+L('تاریخ حواله‌ها')+': '+span+'</div>':'')+
+  '<div class="lr"><span>'+L('جمع')+' '+KL('read')+'<small class="hs-sub">'+rangeTxt(rl)+' — '+D(r.count)+' '+L('حواله')+'</small></span><b>'+money(r.total)+'</b></div>'+
+  '<div class="lr"><span>'+L('جمع')+' '+KL('paid')+'<small class="hs-sub">'+rangeTxt(pl)+' — '+D(p.count)+' '+L('حواله')+'</small></span><b>'+money(p.total)+'</b></div><div class="rule"></div>'+
+  '<div class="net"><span>'+L('تفاوت حساب (افغانی)')+'</span><b>'+money(Math.abs(diff))+'</b>'+pill(st)+'</div>';
+}
+function recLine(r){
+  function v(t){return '<bdi>'+(t?esc(t):'—')+'</bdi>'}
+  var sep='<i class="hs-sp">_</i>';
+  return '<div class="hs-line"><bdi class="hs-n">'+D(esc(r.no||'—'))+'</bdi><bdi>'+fmtDate(r.date)+'</bdi>'+sep+v(r.sender)+sep+v(r.receiver)+sep+v(r.fatherName)+sep+'<b><bdi>'+money(r.amount)+'</bdi></b>'+sep+v(r.place)+
+    ((r.idCard||r.notes)?'<small class="hs-sub" style="flex:0 0 100%">'+[r.idCard?L('شماره تذکره')+': '+esc(r.idCard):'',r.notes?esc(r.notes):''].filter(Boolean).join(' — ')+'</small>':'')+'</div>';
+}
+function closedText(c,x){
+  var t=[c.name+' — '+closedTitle(x)],sp=spanTxt(x);
+  t.push(L('این حساب در تاریخ')+' '+fmtStamp(x.closedAt)+' '+L('بسته شد'));
+  if(sp)t.push(L('تاریخ حواله‌ها')+': '+sp);
+  function sec(k,list,tot){
+    t.push('');t.push('— '+KL(k)+': '+rangeTxt(list)+' —');
+    list.slice().sort(byNo).forEach(function(r){
+      t.push([D(r.no||'-')+')',fmtDate(r.date),r.sender||'-',r.receiver||'-',r.fatherName||'-',money(r.amount),r.place||'-'].join('_'));
+    });
+    t.push(L('جمع')+' '+KL(k)+': '+money(tot)+' '+L('افغانی'));
+  }
+  sec('read',x.readList,x.readTotal);sec('paid',x.paidList,x.paidTotal);
+  t.push('');t.push(L('تفاوت حساب')+': '+money(Math.abs(x.diff))+' '+L('افغانی'));t.push(L('وضعیت')+': '+L(ST[x.status]));
+  if(x.note)t.push('',x.note);
+  return t.join('\n');
+}
 V.closed=function(p){
   var c=co(p.cid);
-  return header('ماه‌های بسته‌شده',{back:true})+'<main>'+(c.closed.length?'<div class="stack">'+c.closed.map(function(x){
-    return '<button class="card co" data-act="openClosedItem" data-id="'+x.id+'"><div><div class="co-name">'+esc(x.label)+'</div><div class="co-sub"><span>'+(db.lang==='en'?'Closed on ':'بسته‌شده در ')+fmtStamp(x.closedAt)+'</span></div>'+(x.note?'<div class="co-sub" style="margin-top:2px"><span>'+esc(x.note.split('\n')[0].slice(0,60))+'</span></div>':'')+'</div><div class="co-end">'+pill(x.status)+(x.diff?'<div class="co-amt">'+money(Math.abs(x.diff))+'</div>':'')+'</div></button>';
-  }).join('')+'</div>':'<div class="empty"><b>'+L('هنوز ماهی بسته نشده')+'</b>'+(db.lang==='en'?'On the account page, tap "Close Month".':'در صفحهٔ حساب، «بستن حساب ماه» را بزنید.')+'</div>')+'</main>';
+  var o=orphans(c),on=o.r.length+o.p.length;
+  return header('حسابی‌های بسته‌شده',{back:true})+'<main>'+(on?'<div class="card" style="margin-bottom:12px"><div style="font-weight:600">'+D(on)+' '+L('حوالهٔ حساب‌شده در هیچ حسابی نیست')+'</div><div class="mu" style="font-size:13px;margin:4px 0 10px">'+L('این حواله‌ها قبلاً حساب شده‌اند ولی حسابی‌شان حذف شده است.')+'</div><div class="btns"><button class="btn pri" data-act="orphanMake">'+L('ساختن حسابی از آن‌ها')+'</button><button class="btn dng" data-act="orphanFree">'+L('آزاد کردن')+'</button></div></div>':'')+(c.closed.length?'<div class="stack">'+c.closed.map(function(x){
+    var sp=spanTxt(x);
+    return '<button class="card co" data-act="openClosedItem" data-id="'+x.id+'"><div><div class="co-name">'+esc(closedTitle(x))+'</div>'+(sp&&x.kind==='batch'?'<div class="co-sub"><span>'+sp+'</span></div>':'')+'<div class="co-sub"><span>'+(db.lang==='en'?'Closed on ':'بسته‌شده در ')+fmtStamp(x.closedAt)+'</span></div>'+(x.note?'<div class="co-sub" style="margin-top:2px"><span>'+esc(x.note.split('\n')[0].slice(0,60))+'</span></div>':'')+'</div><div class="co-end">'+pill(x.status)+(x.diff?'<div class="co-amt">'+money(Math.abs(x.diff))+'</div>':'')+'</div></button>';
+  }).join('')+'</div>':'<div class="empty"><b>'+L('هنوز حسابی بسته نشده')+'</b>'+(db.lang==='en'?'On the account page, tap "Settle".':'در صفحهٔ حساب، «حسابی» را بزنید.')+'</div>')+'</main>';
 };
 V.closedItem=function(p){
   var c=co(p.cid),x=c.closed.find(function(z){return z.id===p.id});
-  function block(title,list){
-    return '<div class="sec">'+title+' ('+D(list.length)+')</div>'+(list.length?list.slice().sort(byNew).map(function(r){
-      return '<div class="mini"><span>'+D(r.no)+' — '+esc(r.receiver)+'</span><b>'+money(r.amount)+'</b></div>';
-    }).join(''):'<div class="mu" style="font-size:14px">'+L('موردی نبود.')+'</div>');
+  var mx=0;c.closed.forEach(function(z){if(z.kind==='batch'&&z.seq>mx)mx=z.seq});var isNewest=x.kind==='batch'&&x.seq===mx;
+  function block(k,list,tot){
+    return '<div class="sec">'+KL(k)+' — '+rangeTxt(list)+' ('+D(list.length)+' '+L('حواله')+')</div>'+(list.length?list.slice().sort(byNo).map(recLine).join('')+'<div class="hs-tot"><span>'+L('جمع')+' '+KL(k)+'</span><b>'+money(tot)+'</b></div>':'<div class="mu" style="font-size:14px">'+L('موردی نبود.')+'</div>');
   }
-  return header(x.label,{back:true})+
-  '<main><section class="card ledger" style="margin-top:0"><div class="lr"><span>'+L('جمع خوانده‌گی این ماه')+'</span><b>'+money(x.readTotal)+'</b></div><div class="lr"><span>'+L('جمع پرداختی این ماه')+'</span><b>'+money(x.paidTotal)+'</b></div><div class="rule"></div>'+
-  '<div class="net"><span>'+L('تفاوت (افغانی)')+'</span><b>'+money(Math.abs(x.diff))+'</b>'+pill(x.status)+'</div></section>'+
+  return header(closedTitle(x),{back:true})+
+  '<main><section class="card ledger" style="margin-top:0"><div style="font-size:13.5px;font-weight:600;margin-bottom:8px">'+L('این حساب در تاریخ')+' '+fmtStamp(x.closedAt)+' '+L('بسته شد')+'</div>'+hsSummary(x.readList,x.paidList,x.kind==='batch'?spanTxt(x):'')+'</section>'+
+  '<div class="btns" style="margin-top:10px"><button class="btn" data-act="copyClosed" data-id="'+x.id+'">'+L('کپی متن حساب')+'</button></div>'+
   '<div class="card" style="margin-top:12px"><div class="mu" style="font-size:13px;margin-bottom:4px">'+L('توضیحات')+'</div><div style="white-space:pre-wrap;word-break:break-word">'+(x.note?esc(x.note):'<span class="mu">'+L('توضیحاتی ثبت نشده')+'</span>')+'</div><button class="btn" style="margin-top:10px;min-height:40px" data-act="editClosedNote" data-id="'+x.id+'">'+L(x.note?'ویرایش توضیحات':'افزودن توضیحات')+'</button></div>'+
-  ((x.moveReadTotal===x.readTotal&&x.movePaidTotal===x.paidTotal)?'':'<div class="card" style="margin-top:12px"><div class="lr" style="display:flex;justify-content:space-between"><span>'+L('خوانده‌گی این دوره')+'</span><b>'+money(x.moveReadTotal)+'</b></div><div style="display:flex;justify-content:space-between"><span>'+L('پرداختی این دوره')+'</span><b>'+money(x.movePaidTotal)+'</b></div></div>')+
-  block(L('حواله‌های خوانده‌گی این دوره'),x.readList)+block(L('حواله‌های پرداختی این دوره'),x.paidList)+
-  '<div class="btns"><button class="btn dng" data-act="delClosed" data-id="'+x.id+'">'+L('حذف این ماه از تاریخچه')+'</button></div></main>';
+  ((x.kind==='batch'||(x.moveReadTotal===x.readTotal&&x.movePaidTotal===x.paidTotal))?'':'<div class="card" style="margin-top:12px"><div class="lr" style="display:flex;justify-content:space-between"><span>'+L('خوانده‌گی این دوره')+'</span><b>'+money(x.moveReadTotal)+'</b></div><div style="display:flex;justify-content:space-between"><span>'+L('پرداختی این دوره')+'</span><b>'+money(x.movePaidTotal)+'</b></div></div>')+
+  block('read',x.readList,x.readTotal)+block('paid',x.paidList,x.paidTotal)+
+  (isNewest?'<div class="btns"><button class="btn" data-act="undoClosed" data-id="'+x.id+'">'+L('برگرداندن (اشتباهی بود)')+'</button></div>':'')+
+  '<div class="btns"><button class="btn dng" data-act="delClosed" data-id="'+x.id+'">'+L('حذف این حسابی از تاریخچه')+'</button></div></main>';
 };
 
 var REPORT_CSS='.report{font-size:14px}.report h2{margin:0 0 4px;font-size:20px}.report .meta{color:var(--mu,#555);margin-bottom:12px}.report table{width:100%;border-collapse:collapse;margin:6px 0 16px}.report th,.report td{border:1px solid var(--bd,#bbb);padding:5px 8px;text-align:start;font-size:13px}.report th{background:var(--s2,#f2f2f2)}.report td.num{text-align:end;white-space:nowrap}.report .sum{border:2px solid var(--tx,#111);padding:10px 14px;border-radius:8px}.report .sum div{display:flex;justify-content:space-between;padding:2px 0}.report h3{margin:14px 0 2px;font-size:16px}.rpage{page-break-before:always;break-before:page;margin-top:28px}';
@@ -2096,7 +2177,7 @@ A.folderEdits=function(){
 A.coMenu=function(){
   var c=co(stack[stack.length-1].id);
   openMenu([
-    [{a:'togglePin',t:c.pinned?'برداشتن سنجاق':'سنجاق کردن این حساب'},{a:'editCo',t:'ویرایش و تنظیمات حساب'},{a:'openClosed',t:'ماه‌های بسته‌شده'}],
+    [{a:'togglePin',t:c.pinned?'برداشتن سنجاق':'سنجاق کردن این حساب'},{a:'editCo',t:'ویرایش و تنظیمات حساب'},{a:'openClosed',t:'حسابی‌های بسته‌شده'}],
     commonItems(true),
     [{a:'delCo',t:'حذف حساب',d:1}]
   ]);
@@ -2771,39 +2852,72 @@ A.allMonths=function(){
 };
 A.barTip=function(el){toast(el.dataset.tip)};
 A.closeMonth=function(){
-  var c=co(stack[stack.length-1].id),j=jToday();
-  var mo=MONTHS.map(function(m,i){return '<option value="'+(i+1)+'"'+(i+1===j[1]?' selected':'')+'>'+m+'</option>'}).join('');
-  var yo='';for(var y=j[0]+1;y>=j[0]-3;y--)yo+='<option value="'+y+'"'+(y===j[0]?' selected':'')+'>'+D(y)+'</option>';
-  function monthSummary(){
-    var m=Number($('#cm_m').value),y=Number($('#cm_y').value);
-    function inMonth(r){var g=r.date.split('-').map(Number),jj=g2j(g[0],g[1],g[2]);return jj[0]===y&&jj[1]===m}
-    var r=calc(c.read.filter(inMonth)),p=calc(c.paid.filter(inMonth)),diff=r.total-p.total;return {r:r,p:p,diff:diff,st:statusOf(diff)};
-  }
-  openSheet('<h2>'+L('بستن حساب ماه')+'</h2><p class="mu">'+L('وضعیت همین ماه ذخیره می‌شود. حواله‌ها حذف نمی‌شوند و حساب جاری ادامه پیدا می‌کند.')+'</p>'+
-    '<div class="field" id="fld_cm"><label>'+L('کدام ماه بسته شود؟')+'</label><div class="three" style="grid-template-columns:1.6fr 1.2fr"><select id="cm_m" aria-label="'+(db.lang==='en'?'Month':'ماه')+'">'+mo+'</select><select id="cm_y" aria-label="'+(db.lang==='en'?'Year':'سال')+'">'+yo+'</select></div><div class="msg" id="msg_cm" hidden></div></div>'+
+  var c=co(stack[stack.length-1].id);
+  function cutISO(){return '9999-12-31'}
+  openSheet('<h2>'+L('حسابی')+' '+D(nextSeq(c))+'</h2><p class="mu">'+L('همهٔ حواله‌هایی که هنوز در حسابیِ قبلی نیامده‌اند، تا همین الان، یک‌جا ذخیره می‌شوند. حسابیِ قبلی به این اضافه نمی‌شود و حواله‌ها حذف نمی‌شوند.')+'</p>'+
     '<div class="card" id="cm_preview" style="background:var(--s2)"></div>'+
     '<div class="field" style="margin-top:14px"><label for="cm_note">'+L('توضیحات (اختیاری) — مثلاً شمارهٔ حساب')+'</label><textarea id="cm_note" maxlength="2000"></textarea></div>'+
-    '<div class="btns"><button class="btn pri" data-act="doClose">'+L('بستن ماه')+'</button><button class="btn" data-act="closeSheet">'+L('انصراف')+'</button></div>');
-  function paint(){var s=monthSummary();var el=$('#cm_preview');if(!el)return;el.innerHTML='<div class="lr" style="display:flex;justify-content:space-between"><span>'+L('جمع خوانده‌گی')+'</span><b>'+money(s.r.total)+'</b></div><div style="display:flex;justify-content:space-between"><span>'+L('جمع پرداختی')+'</span><b>'+money(s.p.total)+'</b></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span>'+L('وضعیت')+'</span><span>'+pill(s.st)+' '+(s.diff?'<b>'+money(Math.abs(s.diff))+'</b>':'')+'</span></div>'}
+    '<div class="btns"><button class="btn pri" data-act="doClose">'+L('ثبت حسابی')+'</button><button class="btn" data-act="closeSheet">'+L('انصراف')+'</button></div>');
+  function paint(){
+    var el=$('#cm_preview');if(!el)return;var cut=cutISO();
+    if(!cut){el.innerHTML='<div class="mu">'+L('تاریخ درست نیست')+'</div>';return}
+    var rl=openPool(c,'read',cut),pl=openPool(c,'paid',cut);
+    var later=openPool(c,'read').length+openPool(c,'paid').length-rl.length-pl.length;
+    if(!rl.length&&!pl.length){el.innerHTML='<div class="mu">'+L('حوالهٔ بسته‌نشده‌ای نیست.')+'</div>';return}
+    el.innerHTML=hsSummary(rl,pl,'')+(later?'<div class="mu" style="font-size:13px;margin-top:8px">'+D(later)+' '+L('حوالهٔ بعد از این تاریخ، در حسابیِ بعدی می‌آید.')+'</div>':'');
+  }
   paint();
-  ['cm_m','cm_y'].forEach(function(id){var el=$('#'+id);if(el)el.addEventListener('change',paint)});
 };
+function makeBatch(c,pr,pp,note){
+  var rt=calc(pr),pt=calc(pp),diff=rt.total-pt.total,closedAt=nowISO(),seq=nextSeq(c);
+  var ds=pr.concat(pp).map(function(r){return r.date}).sort(),lg=ds[ds.length-1].split('-').map(Number),lj=g2j(lg[0],lg[1],lg[2]);
+  var it={id:uid(),jy:lj[0],jm:lj[1],kind:'batch',seq:seq,label:'حسابی '+seq,closedAt:closedAt,updatedAt:closedAt,
+    readCount:rt.count,readTotal:rt.total,paidCount:pt.count,paidTotal:pt.total,diff:diff,status:statusOf(diff),
+    note:String(note||'').trim().slice(0,2000),moveReadTotal:rt.total,movePaidTotal:pt.total,readList:JSON.parse(JSON.stringify(pr)),paidList:JSON.parse(JSON.stringify(pp))};
+  c.closed.unshift(it);clearCloudDeleted('closed',c.id,it.id);markSettled(c,[pr,pp]);
+  return it;
+}
 A.doClose=function(){
   clearErrs();
-  var c=co(stack[stack.length-1].id),m=Number($('#cm_m').value),y=Number($('#cm_y').value);
-  if(c.closed.some(function(x){return x.jy===y&&x.jm===m})){showErr('cm',L('این ماه قبلاً بسته شده است. ماه دیگری را انتخاب کنید یا آن را از تاریخچه حذف کنید'));return}
-  function inMonth(r){var g=r.date.split('-').map(Number),j=g2j(g[0],g[1],g[2]);return j[0]===y&&j[1]===m}
-  var pr=c.read.filter(inMonth),pp=c.paid.filter(inMonth);
-  var rt=calc(pr),pt=calc(pp),diff=rt.total-pt.total,closedAt=nowISO();
-  var it={id:uid(),jy:y,jm:m,label:MONTHS[m-1]+' '+y,closedAt:closedAt,updatedAt:closedAt,
-    readCount:rt.count,readTotal:rt.total,paidCount:pt.count,paidTotal:pt.total,diff:diff,status:statusOf(diff),
-    note:String(($('#cm_note')||{}).value||'').trim().slice(0,2000),moveReadTotal:rt.total,movePaidTotal:pt.total,readList:JSON.parse(JSON.stringify(pr)),paidList:JSON.parse(JSON.stringify(pp))};
-  c.closed.unshift(it);clearCloudDeleted('closed',c.id,it.id);
-  save();closeSheet();render();toast(L('ماه ')+MONTHS[m-1]+' '+D(y)+L(' بسته شد'));
+  var c=co(stack[stack.length-1].id),cut='9999-12-31';
+    var pr=openPool(c,'read',cut),pp=openPool(c,'paid',cut);
+  if(!pr.length&&!pp.length){toast(L('حوالهٔ بسته‌نشده‌ای نیست.'));return}
+  var note=($('#cm_note')||{}).value||'',rt=calc(pr),pt=calc(pp),diff=rt.total-pt.total;
+  confirmSheet({title:'ثبت حسابی؟',msg:esc(L('حسابی'))+' '+D(nextSeq(c))+': '+D(rt.count)+' '+L('حوالهٔ')+' '+KL('read')+' ('+money(rt.total)+') — '+D(pt.count)+' '+L('حوالهٔ')+' '+KL('paid')+' ('+money(pt.total)+') — '+L('تفاوت')+' '+money(Math.abs(diff))+' '+L(ST[statusOf(diff)])+'.<br><br>'+L('بعد از ثبت، این حواله‌ها دوباره حساب نمی‌شوند. اگر اشتباهی بود، از صفحهٔ همین حسابی می‌توانی آن را برگردانی.'),ok:'ثبت حسابی'},function(){
+    var it=makeBatch(c,pr,pp,note);
+    save();closeSheet();render();toast(L('حسابی')+' '+D(it.seq)+L(' ثبت شد'));
+  });
+};
+function orphans(c){
+  var m=closedIdSet(c);
+  return {r:c.read.filter(function(r){return r.settled&&!m[r.id]}),p:c.paid.filter(function(r){return r.settled&&!m[r.id]})};
+}
+A.orphanMake=function(){
+  var cur=stack[stack.length-1],c=co(cur.cid),o=orphans(c);if(!o.r.length&&!o.p.length)return;
+  makeBatch(c,o.r,o.p,'');save();render();toast(L('حسابی ساخته شد'));
+};
+A.orphanFree=function(){
+  var cur=stack[stack.length-1],c=co(cur.cid);
+  confirmSheet({title:'آزاد کردن حواله‌ها؟',msg:L('این حواله‌ها از حالت «حساب‌شده» درمی‌آیند و در حسابیِ بعدی دوباره می‌آیند. فقط اگر مطمئنی هنوز با شریک حساب نشده‌اند بزن.'),ok:'آزاد کردن',danger:true},function(){
+    var o=orphans(c);o.r.concat(o.p).forEach(function(r){r.settled=false;r.updatedAt=nowISO()});
+    save();closeSheet();render();toast(L('آزاد شد'));
+  });
+};
+A.undoClosed=function(el){
+  var cur=stack[stack.length-1],c=co(cur.cid),id=el.dataset.id,x=c.closed.find(function(z){return z.id===id});if(!x)return;
+  confirmSheet({title:'برگرداندن این حسابی؟',msg:L('این حسابی لغو می‌شود و حواله‌هایش دوباره «حساب‌نشده» می‌شوند و در حسابیِ بعدی می‌آیند. فقط وقتی بزن که اشتباهی ثبت شده و هنوز با شریک حساب نشده است.'),ok:'برگرداندن',danger:true},function(){
+    var ids={};x.readList.concat(x.paidList).forEach(function(r){ids[r.id]=1});
+    ['read','paid'].forEach(function(k){c[k].forEach(function(r){if(ids[r.id]){r.settled=false;r.updatedAt=nowISO()}})});
+    markCloudDeleted('closed',cur.cid,id);c.closed=c.closed.filter(function(z){return z.id!==id});save();stack.pop();render();toast(L('حسابی برگردانده شد'));
+  });
+};
+A.copyClosed=function(el){
+  var cur=stack[stack.length-1],c=co(cur.cid),x=c.closed.find(function(z){return z.id===el.dataset.id});if(!x)return;
+  copyText(closedText(c,x)).then(function(ok){toast(L(ok?'متن حساب کپی شد':'کپی نشد'))});
 };
 A.editClosedNote=function(el){
   var cur=stack[stack.length-1],c=co(cur.cid),x=c.closed.find(function(z){return z.id===el.dataset.id});if(!x)return;
-  openSheet('<h2>'+L('توضیحات ماه')+' — '+esc(x.label)+'</h2><div class="field"><label for="cn_note">'+L('توضیحات (مثلاً شمارهٔ حساب)')+'</label><textarea id="cn_note" maxlength="2000">'+esc(x.note||'')+'</textarea></div>'+
+  openSheet('<h2>'+L('توضیحات')+' — '+esc(closedTitle(x))+'</h2><div class="field"><label for="cn_note">'+L('توضیحات (مثلاً شمارهٔ حساب)')+'</label><textarea id="cn_note" maxlength="2000">'+esc(x.note||'')+'</textarea></div>'+
     '<div class="btns"><button class="btn pri" data-act="saveClosedNote" data-id="'+x.id+'">'+L('ذخیره')+'</button><button class="btn" data-act="closeSheet">'+L('انصراف')+'</button></div>');
 };
 A.saveClosedNote=function(el){
@@ -2813,7 +2927,8 @@ A.saveClosedNote=function(el){
 };
 A.delClosed=function(el){
   var cur=stack[stack.length-1],c=co(cur.cid),id=el.dataset.id;
-  confirmSheet({title:'حذف از تاریخچه',msg:L('فقط ثبت این ماه از تاریخچه پاک می‌شود. حواله‌های حساب دست نمی‌خورند.'),ok:'حذف',danger:true},function(){
+  confirmSheet({title:'حذف از تاریخچه',msg:L('فقط ثبت این حساب از تاریخچه پاک می‌شود. حواله‌های این حساب قبلاً حساب شده‌اند و در حسابیِ بعدی یا حساب جاری دوباره نمی‌آیند.'),ok:'حذف',danger:true},function(){
+    var x=c.closed.find(function(z){return z.id===id});if(x)markSettled(c,[x.readList,x.paidList]);
     markCloudDeleted('closed',cur.cid,id);c.closed=c.closed.filter(function(x){return x.id!==id});save();stack.pop();render();toast(L('از تاریخچه حذف شد'));
   });
 };
