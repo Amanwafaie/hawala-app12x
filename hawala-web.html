@@ -889,6 +889,7 @@ function cloudStatusText(){return fb.user?('وارد شده: '+fb.user.email):'�
 function currentUserLabel(){
   if(!fb.user||!fb.user.email)return '';
   var e=fb.user.email.toLowerCase(),n=e.split('@')[0];
+  if(e==='supporthelp0100@gmail.com')return 'Mahdi Wafaie';
   if(n.indexOf('aman')===0)return 'Aman Wafaie';
   if(n.indexOf('ibrahim')===0||n.indexOf('ebrahim')===0)return 'Ibrahim Wafaie';
   return n;
