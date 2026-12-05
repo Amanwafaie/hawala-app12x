@@ -26,6 +26,31 @@ html.locked #app,html.locked #toast{display:none!important}
 .lockpage input{width:100%;min-height:50px;border-radius:12px;border:1px solid #d6b46c;background:rgba(255,255,255,.07);color:#fff;padding:9px 12px}
 .lockpage .btn{background:#d6b46c;color:#1a1304;border-color:transparent;width:100%;margin-top:12px}
 .lockpage .msg{color:#ff9a9a;font-size:14px;margin-top:8px}
+
+#loginGate{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;direction:rtl}
+#loginGate .gt-box{width:100%;max-width:360px}
+#loginGate .gt-logo{width:96px;height:96px;border-radius:24px;margin:0 auto 14px;display:block}
+#loginGate h1{font-size:24px;margin:0 0 6px;font-weight:800}
+#loginGate p{color:#9ca3af;font-size:13px;margin:0 0 22px;line-height:1.7}
+#loginGate input{width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#fff;border-radius:12px;padding:14px;font-size:16px;margin-bottom:12px;direction:ltr;text-align:left;outline:none}
+#loginGate input:focus{border-color:#5b7cff}
+#loginGate .gt-btn{width:100%;padding:14px;border:0;border-radius:12px;background:#5b7cff;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+#loginGate .gt-msg{color:#ff6b6b;font-size:13px;margin:0 0 12px;line-height:1.7;text-align:center}
+.au{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(128,128,128,.22)}
+.au:last-child{border-bottom:0}
+.au .ab{flex:1;min-width:0;background:none;border:0;color:inherit;text-align:start;font:inherit;display:flex;align-items:center;gap:10px;padding:0;cursor:pointer}
+.au .av{width:38px;height:38px;border-radius:50%;background:#5b7cff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 38px}
+.au .em{display:block;direction:ltr;text-align:left;font-size:14px;word-break:break-all}
+.au small{display:block;color:#8b93a7;font-size:12px;margin-top:2px}
+.au .kick{background:#ef4444;color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.au.blk .em{opacity:.55}
+.sw{margin-inline-start:auto;flex:0 0 auto;direction:ltr;width:52px;height:30px;border-radius:15px;background:#3b4150;position:relative;transition:background .22s ease}
+.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#9aa3b5;display:flex;align-items:center;justify-content:center;transition:transform .22s ease,background .22s ease}
+.sw i svg{width:14px;height:14px;opacity:0;transition:opacity .2s ease}
+.sw.on{background:#fff}
+.sw.on i{transform:translateX(22px);background:#0b0d12}
+.sw.on i svg{opacity:1}
+.au.blk small{color:#ef4444;font-weight:700}
 </style>
 <style>
 :root{
@@ -732,7 +757,7 @@ function cleanList(a){
     else if(pa[0]<1700)dt=isoOf(j2g(pa[0],pa[1],pa[2]));
     return {
       id:String(r.id||uid()),createdAt:String(r.createdAt||nowISO()),updatedAt:String(r.updatedAt||r.editedAt||r.createdAt||nowISO()),date:dt,
-      no:String(r.no==null?'':r.no).slice(0,20),idCard:String(r.idCard||'').slice(0,40),
+      no:String(r.no==null?'':r.no).slice(0,20),idCard:String(r.idCard||'').slice(0,40),misc:String(r.misc||'').slice(0,60),
       sender:String(r.sender||'').slice(0,100),receiver:String(r.receiver||'').slice(0,100),
       fatherName:String(r.fatherName||'').slice(0,100),
       amount:Math.max(0,Math.floor(Number(r.amount)||0)),
@@ -780,10 +805,10 @@ function cleanAddrs(a){
 }
 var FMT_DEF=[
  {k:'co',i:'🏛',l:'',n:'اسم شرکت'},{k:'date',i:'🗓',l:'تاریخ'},{k:'title',i:'📑',l:'مشخصات حواله'},
- {k:'no',i:'#⃣',l:'نمبر حواله'},{k:'idc',i:'#⃣',l:'نمبر تذکره'},{k:'sender',i:'👤',l:'فرستنده'},{k:'receiver',i:'👤',l:'گیرنده'},
+ {k:'no',i:'#⃣',l:'نمبر حواله'},{k:'idc',i:'#⃣',l:'نمبر تذکره'},{k:'misc',i:'#⃣',l:'نمبر متفرقه'},{k:'sender',i:'👤',l:'فرستنده'},{k:'receiver',i:'👤',l:'گیرنده'},
  {k:'father',i:'👥',l:'ولد گیرنده'},{k:'amount',i:'💰',l:'مبلغ'},{k:'words',i:'💰',l:'مبلغ به حروف'},
  {k:'place',i:'📍',l:'محل پرداخت'},{k:'phone',i:'',l:'نمبر تماس'},{k:'notes',i:'',l:'توضیحات'}];
-function defOrder(){return ['co','blank:a','date','title','sep:a','no','idc','sender','receiver','father','amount','words','sep:b','place','phone','notes']}
+function defOrder(){return ['co','blank:a','date','title','sep:a','no','idc','misc','sender','receiver','father','amount','words','sep:b','place','phone','notes']}
 function cleanFmt(f){
   var out={ov:{},extra:[],order:[]};
   if(!f||typeof f!=='object')return out;
@@ -806,6 +831,7 @@ function cleanFmt(f){
     if(seen[t])return;
     if(FMT_DEF.some(function(d){return d.k===t})||/^(blank|sep):[A-Za-z0-9]{1,16}$/.test(t)||(t.indexOf('x:')===0&&ids[t.slice(2)])){seen[t]=1;ord.push(t)}
   });
+  if(!seen.misc){var ii=ord.indexOf('idc');seen.misc=1;if(ii>-1)ord.splice(ii+1,0,'misc');else ord.push('misc')}
   FMT_DEF.forEach(function(d){if(!seen[d.k]){seen[d.k]=1;ord.push(d.k)}});
   out.extra.forEach(function(x){if(!seen['x:'+x.id])ord.push('x:'+x.id)});
   out.order=ord;
@@ -887,12 +913,165 @@ function clearFbConfig(){try{localStorage.removeItem(FB_KEY);localStorage.setIte
 function cloudEnabled(){return !!loadFbConfig()}
 function cloudStatusText(){return fb.user?('وارد شده: '+fb.user.email):'در انتظار ورود'}
 function currentUserLabel(){
-  if(!fb.user||!fb.user.email)return '';
-  var e=fb.user.email.toLowerCase(),n=e.split('@')[0];
+  var em=(fb.user&&fb.user.email)||ME.email||'';if(!em)return '';
+  var e=em.toLowerCase(),n=e.split('@')[0];
   if(e==='supporthelp0100@gmail.com')return 'Mahdi Wafaie';
   if(n.indexOf('aman')===0)return 'Aman Wafaie';
   if(n.indexOf('ibrahim')===0||n.indexOf('ebrahim')===0)return 'Ibrahim Wafaie';
   return n;
+}
+
+/* ===== roles and permissions ===== */
+var ADMIN='amanwafaie0xx@gmail.com';
+var ALLOWED=[ADMIN,'ebrahimwafaaie@gmail.com','supporthelp0100@gmail.com'];
+function isAllowed(e){return ALLOWED.indexOf(String(e||'').toLowerCase())>-1}
+var ACC_KEY='hawala_access_v1',ME_KEY='hawala_me_v1',FAIL_KEY='hawala_fails_v1';
+var ME={email:'',admin:false},ACC={users:{}},gateNote='',accUnsub=null;
+var PERMS=[
+ {k:'search',e:'🔍',t:'جستجو'},
+ {k:'addRem',e:'➕',t:'ثبت حواله'},
+ {k:'editRem',e:'✏️',t:'ویرایش حواله'},
+ {k:'delRem',e:'🗑',t:'حذف حواله'},
+ {k:'shareRem',e:'📤',t:'اشتراک‌گذاری حواله'},
+ {k:'hesabi',e:'🧾',t:'حسابی (بستن حساب)'},
+ {k:'chart',e:'📊',t:'نمودار ماهانه'},
+ {k:'personal',e:'👤',t:'حساب‌های شخصی'},
+ {k:'addCo',e:'🏛',t:'افزودن و ویرایش حساب شرکت'},
+ {k:'delCo',e:'❌',t:'حذف حساب شرکت'},
+ {k:'backup',e:'💾',t:'پشتیبان‌گیری و بازیابی'},
+ {k:'export',e:'📄',t:'خروجی CSV و گزارش PDF'},
+ {k:'addrNums',e:'📍',t:'ویرایش آدرس‌ها و شماره‌ها'},
+ {k:'fmt',e:'📝',t:'ویرایش متن اشتراک'},
+ {k:'lockset',e:'🔐',t:'تأیید هویت (قفل برنامه)'},
+ {k:'theme',e:'🎨',t:'تم و نمایش'},
+ {k:'threshold',e:'🔔',t:'آستانهٔ پیگیری'}
+];
+var ACTPERM={};
+(function(){
+  function g(p,l){l.split(' ').forEach(function(a){ACTPERM[a]=p})}
+  g('search','toggleSearch toggleListSearch togglePSearch');
+  g('addRem','newRem');g('editRem','editRem');g('delRem','delRem');
+  g(['editRem','delRem'],'detMenu');
+  g('shareRem','share copyShare printReceipt dlReceiptImg');
+  g('hesabi','closeMonth doClose openClosed openClosedItem undoClosed copyClosed delClosed orphanMake orphanFree editClosedNote saveClosedNote');
+  g('chart','allMonths');
+  g('personal','addPers savePers persMenu editPers delPers persAdd persSub saveTx txMenu editTx delTx openPers openPtx');
+  g('addCo','addCo saveCo editCo togglePin');g('delCo','delCo');
+  g('backup','backupSheet dlBackup pasteRestore pickRestore doPaste');
+  g(['backup','export'],'dataSheet');
+  g('export','csvAll csvOne report reportAll dlRep printRep');
+  g('addrNums','addrSheet addrMenu addrEdit addrEditSave addrAskDel addrDel addrShare numMenu numEdit numSave numDel');
+  g(['addrNums','fmt'],'folderEdits');
+  g('fmt','fmtSheet fmtAdd fmtAddBlank fmtAddSep fmtAddX fmtDel fmtMore fmtReset fmtSave');
+  g('lockset','lockSheet lockSetOff lockSetPin lockSetWebauthn lockSavePin guardToggle');
+  g('theme','themeSheet setTheme setDigits setDateFmt setLang');
+  g('threshold','thresholdSheet saveThreshold');
+  g('admin','folderLogin cloudSheet accountInfo cloudSetup saveCloudCfg encSetup encSetupGo encOff encOffGo encForgot encForgotGo cloudDisconnect adminPanel adminUser permToggle permAll adminKick adminAllow');
+  g(['addCo','hesabi','delCo','backup','export','theme','threshold','lockset','addrNums','fmt'],'coMenu');
+})();
+function accKey(e){return String(e||'').toLowerCase().replace(/[^a-z0-9]/g,'_')}
+function cleanAcc(d){
+  var o={users:{}},u=d&&d.users&&typeof d.users==='object'?d.users:{};
+  Object.keys(u).slice(0,60).forEach(function(k){
+    var x=u[k];if(!x||typeof x!=='object')return;
+    var e=String(x.email||'').toLowerCase().slice(0,120);if(!e||!isAllowed(e))return;
+    var p={};if(x.perms&&typeof x.perms==='object')PERMS.forEach(function(d){if(x.perms[d.k]===true)p[d.k]=true});
+    o.users[accKey(e)]={email:e,name:String(x.name||'').slice(0,60),perms:p,blocked:!!x.blocked,blockedAt:String(x.blockedAt||'').slice(0,30),firstAt:String(x.firstAt||'').slice(0,30),lastAt:String(x.lastAt||'').slice(0,30)};
+  });
+  return o;
+}
+function accLoad(){try{ACC=cleanAcc(JSON.parse(localStorage.getItem(ACC_KEY)||'{}'))}catch(e){ACC={users:{}}}}
+function accCache(){try{localStorage.setItem(ACC_KEY,JSON.stringify(ACC))}catch(e){}}
+function accSaveUser(k){
+  accCache();
+  var u=ACC.users[k];if(!u||!fb.db||window.__TESTMODE)return;
+  var pm={};PERMS.forEach(function(d){pm[d.k]=u.perms[d.k]===true});
+  var up={};up[k]={email:u.email,name:u.name,perms:pm,blocked:!!u.blocked,blockedAt:u.blockedAt,firstAt:u.firstAt,lastAt:u.lastAt};
+  fb.db.collection('hawala_shared').doc('access').set({users:up},{merge:true}).catch(function(){toast(L('ذخیرهٔ اجازه‌ها در ابر ناموفق بود؛ اینترنت را بررسی کنید'))});
+}
+function canAll(){return ME.email?ME.admin:!cloudEnabled()}
+function canAny(n){
+  if(canAll())return true;
+  if(!ME.email)return false;
+  var u=ACC.users[accKey(ME.email)],p=u&&u.perms||{};
+  if(Array.isArray(n))return n.some(function(k){return p[k]===true});
+  return p[n]===true;
+}
+function can(k){return canAny(k)}
+function okAct(a){var n=ACTPERM[a];return !n||canAny(n)}
+function amBlocked(){var u=ACC.users[accKey(ME.email)];return !!(u&&u.blocked&&!ME.admin)}
+function setMe(e){
+  ME={email:e,admin:e===ADMIN};
+  try{localStorage.setItem(ME_KEY,e)}catch(x){}
+  var g=document.getElementById('loginGate');if(g)g.remove();
+  gateNote='';
+}
+function clearMe(){ME={email:'',admin:false};try{localStorage.removeItem(ME_KEY)}catch(e){}}
+function stopAccessSync(){if(accUnsub){accUnsub();accUnsub=null}}
+function kickOut(msg){
+  stopCloudSync();stopAccessSync();clearMe();
+  showLoginGate(msg);
+  if(fb.auth)try{fb.auth.signOut()}catch(e){}
+}
+function myPermSig(){var u=ACC.users[accKey(ME.email)];return u?JSON.stringify([u.perms,u.blocked]):''}
+function startAccessSync(){
+  stopAccessSync();
+  if(!fb.db||window.__TESTMODE)return;
+  accUnsub=fb.db.collection('hawala_shared').doc('access').onSnapshot(function(snap){
+    var old=myPermSig();
+    if(ME.admin&&snap.exists){
+      var raw=(snap.data()||{}).users||{};
+      Object.keys(raw).forEach(function(k){
+        var em=raw[k]&&raw[k].email;
+        if(!isAllowed(em)){var up={};up['users.'+k]=firebase.firestore.FieldValue.delete();fb.db.collection('hawala_shared').doc('access').update(up).catch(function(){})}
+      });
+    }
+    ACC=cleanAcc(snap.exists?snap.data():{});accCache();
+    if(amBlocked()){kickOut('مدیر شما را از برنامه بیرون انداخته است. نمی‌توانید وارد شوید.');return}
+    if(myPermSig()!==old){closeSheet();render()}
+  },function(){});
+}
+function registerSelf(){
+  if(!ME.email||ME.admin)return;
+  var k=accKey(ME.email),u=ACC.users[k],now=nowISO();
+  if(!u)u=ACC.users[k]={email:ME.email,name:currentUserLabel(),perms:{},blocked:false,blockedAt:'',firstAt:now,lastAt:now};
+  else{u.lastAt=now;u.name=currentUserLabel()}
+  accCache();
+  if(fb.db&&!window.__TESTMODE){
+    var up={};up[k]={email:u.email,name:u.name,lastAt:u.lastAt,firstAt:u.firstAt};
+    fb.db.collection('hawala_shared').doc('access').set({users:up},{merge:true}).catch(function(){});
+  }
+}
+function enterApp(email){
+  var e=String(email||'').toLowerCase();
+  function finish(){
+    if(!isAllowed(e)){kickOut('این ایمیل اجازهٔ ورود ندارد. فقط مدیر و کاربران تعیین‌شده می‌توانند وارد شوند.');return}
+    if(e!==ADMIN){var u=ACC.users[accKey(e)];if(u&&u.blocked){kickOut('این ایمیل اجازهٔ ورود ندارد. با مدیر تماس بگیرید.');return}}
+    setMe(e);
+    if(fb.db&&!window.__TESTMODE){startCloudSync();startAccessSync()}
+    registerSelf();
+    closeSheet();stack=[{v:'home'}];render();
+  }
+  if(fb.db&&!window.__TESTMODE){
+    fb.db.collection('hawala_shared').doc('access').get().then(function(sn){ACC=cleanAcc(sn.exists?sn.data():{});accCache();finish()},function(){accLoad();finish()});
+  }else{accLoad();finish()}
+}
+function applyPerms(root){
+  if(!root||canAll())return;
+  var els=root.querySelectorAll('[data-act]'),i;
+  for(i=0;i<els.length;i++){var el=els[i],n=ACTPERM[el.getAttribute('data-act')];if(n&&!canAny(n)&&el.parentNode)el.parentNode.removeChild(el)}
+  var gs=root.querySelectorAll('.sgrp');
+  for(i=0;i<gs.length;i++){var gp=gs[i];if(!gp.children.length){var pv=gp.previousElementSibling;if(pv&&pv.classList.contains('sl'))pv.remove();gp.remove()}}
+  var bs=root.querySelectorAll('.btns');
+  for(i=0;i<bs.length;i++)if(!bs[i].children.length)bs[i].remove();
+}
+function failGet(e){try{var o=JSON.parse(localStorage.getItem(FAIL_KEY)||'{}');return o[e]||{n:0,u:0}}catch(x){return {n:0,u:0}}}
+function failSet(e,v){try{var o=JSON.parse(localStorage.getItem(FAIL_KEY)||'{}');if(v)o[e]=v;else delete o[e];localStorage.setItem(FAIL_KEY,JSON.stringify(o))}catch(x){}}
+function lockMsg(u){var h=Math.max(1,Math.ceil((u-Date.now())/36e5));return 'این ایمیل به‌دلیل چند بار رمز اشتباه، حدود '+D(h)+' ساعت دیگر قفل است و نمی‌تواند وارد شود.'}
+function authSignIn(e,p){
+  if(window.__fakeAuth)return window.__fakeAuth(e,p);
+  if(!fb.auth)return Promise.reject({code:'auth/network-request-failed'});
+  return fb.auth.signInWithEmailAndPassword(e,p);
 }
 function loadScript(src){
   return new Promise(function(res,rej){
@@ -1138,15 +1317,18 @@ function startCloudSync(){
   fb.unsub=docRef().onSnapshot(onCloudSnap,function(){toast('خطا در دریافت داده‌های ابری')});
 }
 function stopCloudSync(){if(fb.unsub){fb.unsub();fb.unsub=null}}
-function showLoginGate(){
+function showLoginGate(msg){
+  if(msg)gateNote=msg;
   var g=document.getElementById('loginGate');
-  if(!g){g=document.createElement('div');g.id='loginGate';g.className='sheet-wrap';g.style.zIndex='90';document.body.appendChild(g)}
-  g.innerHTML='<div class="sheet" style="max-width:380px;margin:auto"><h2>ورود به حساب ابری</h2><p class="mu">با ایمیلی که در Firebase برای شما یا پدرتان ساخته شده وارد شوید.</p>'+
-    '<div class="field"><label for="lg_email">ایمیل</label><input id="lg_email" type="email" dir="ltr" style="text-align:left" autocomplete="username"></div>'+
-    '<div class="field"><label for="lg_pass">رمز عبور</label><input id="lg_pass" type="password" dir="ltr" style="text-align:left" autocomplete="current-password"></div>'+
-    '<div class="msg" id="msg_login" hidden></div>'+
-    '<div class="btns"><button class="btn pri" data-act="doLogin">ورود</button><button class="btn" data-act="cloudDisconnect">قطع اتصال ابری و کار آفلاین</button></div></div>';
+  if(!g){g=document.createElement('div');g.id='loginGate';document.body.appendChild(g)}
+  closeSheet();
+  g.innerHTML='<div class="gt-box"><div style="text-align:center"><img class="gt-logo" src="icon-192.png" alt="" onerror="this.style.visibility=\'hidden\'"><h1>دفتر حواله</h1><p>برای ورود، ایمیل و رمز عبور خود را وارد کنید.</p></div>'+
+    '<input id="lg_email" type="email" dir="ltr" placeholder="ایمیل" autocomplete="username" autocapitalize="off" spellcheck="false">'+
+    '<input id="lg_pass" type="password" dir="ltr" placeholder="رمز عبور" autocomplete="current-password">'+
+    '<div class="gt-msg" id="msg_login"'+(gateNote?'':' hidden')+'>'+esc(gateNote)+'</div>'+
+    '<button class="gt-btn" data-act="doLogin">تأیید و ورود</button></div>';
 }
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&(e.target.id==='lg_email'||e.target.id==='lg_pass')){e.preventDefault();A.doLogin()}});
 function hideEncGate(){var g=document.getElementById('encGate');if(g)g.remove()}
 function showEncGate(){
   var g=document.getElementById('encGate');
@@ -1167,7 +1349,7 @@ function initCloud(){
       fb.auth=firebase.auth();fb.db=firebase.firestore();
       fb.auth.onAuthStateChanged(function(u){
         fb.user=u;
-        if(u){startCloudSync()}else{stopCloudSync();showLoginGate()}
+        if(u){enterApp(u.email)}else{stopCloudSync();stopAccessSync();clearMe();showLoginGate()}
       });
     })
     .catch(function(){
@@ -1254,6 +1436,7 @@ function openSheet(html,full){
   sheetEl.querySelector('.sheet').insertBefore(shx,sheetEl.querySelector('.sheet').firstChild);
   document.body.appendChild(sheetEl);
   if(keepTop){var nh=sheetEl.querySelector('.sheet');nh.style.animation='none';nh.scrollTop=keepTop}
+  applyPerms(sheetEl);
   var f=sheetEl.querySelector('[data-focus]');if(f)setTimeout(function(){f.focus()},50);
 }
 function closeSheet(){if(sheetEl){sheetEl.remove();sheetEl=null}}
@@ -1300,10 +1483,13 @@ editPers:{i:'edit',c:'#3b82f6',s:'تغییر نام حساب'},
 report:{i:'doc',c:'#14b8a6',s:'چاپ یا ذخیره به‌صورت PDF'},
 reportAll:{i:'doc',c:'#14b8a6',s:'همهٔ حساب‌ها در یک فایل PDF'},
 delCo:{i:'trash',c:'#ef4444',s:'حذف همیشگی حساب'},
-delPers:{i:'trash',c:'#ef4444',s:'حذف همیشگی حساب'}
+delPers:{i:'trash',c:'#ef4444',s:'حذف همیشگی حساب'},
+adminPanel:{i:'key',c:'#ef4444',s:'کاربران، اجازه‌ها و اخراج'},
+logoutApp:{i:'plug',c:'#64748b',s:'خروج و ورود با ایمیل دیگر'}
 };
 function openMenu(items,title){
   var groups=(items.length&&Array.isArray(items[0]))?items:[items];
+  groups=groups.map(function(g){return g.filter(function(i){return okAct(i.a)})});
   var h=title?'<h2 class="mh">'+L(title)+'</h2>':'';
   h+=groups.filter(function(g){return g.length}).map(function(g){
     return '<div class="sgrp">'+g.map(function(i){
@@ -1328,10 +1514,12 @@ function openMenu(items,title){
   }
 }
 var CK='<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+var SWCK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+function swH(on){return '<span class="sw'+(on?' on':'')+'"><i>'+SWCK+'</i></span>'}
 function srow(act,attrs,ic,title,sub,o){
   o=o||{};
   var icon='<span class="si'+(ic.t?' t':'')+'" style="background:'+(ic.g||ic.c)+'">'+(ic.s?'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+MI_SVG[ic.s]+'</svg>':esc(ic.t||''))+'</span>';
-  return '<button class="sr'+(o.d?' dng':'')+(o.on?' on':'')+'" data-act="'+act+'"'+(attrs||'')+'>'+icon+'<span class="st"><b>'+esc(L(title))+'</b>'+(sub?'<small>'+esc(L(sub))+'</small>':'')+'</span>'+(o.on?CK:'')+'</button>';
+  return '<button class="sr'+(o.d?' dng':'')+(o.on?' on':'')+'" data-act="'+act+'"'+(attrs||'')+'>'+icon+'<span class="st"><b>'+esc(L(title))+'</b>'+(sub?'<small>'+esc(L(sub))+'</small>':'')+'</span>'+(('on' in o)?swH(!!o.on):'')+'</button>';
 }
 function sgrp(rows,label){return (label?'<div class="sl">'+esc(L(label))+'</div>':'')+'<div class="sgrp">'+rows.join('')+'</div>'}
 function go(v,p){stack.push(Object.assign({v:v},p||{}));render();window.scrollTo(0,0);navIn()}
@@ -1569,13 +1757,14 @@ function companyCards(q){
   }).join('')+'</div>';
 }
 function backupNote(){
-  if(!db.companies.length)return '';
+  if(!db.companies.length||!can('backup'))return '';
   var days=db.lastBackup?Math.floor((Date.now()-new Date(db.lastBackup).getTime())/864e5):null;
   if(days!==null&&days<7)return '';
   var txt=days===null?L('هنوز از اطلاعات پشتیبان نگرفته‌اید. داده‌ها فقط روی همین مرورگر ذخیره می‌شوند.'):(db.lang==='en'?('Last backup was '+D(days)+' days ago.'):('آخرین پشتیبان '+D(days)+' روز پیش بود.'));
   return '<div class="note no-print">'+txt+'<br><button class="btn" data-act="backupSheet">'+L('پشتیبان‌گیری')+'</button></div>';
 }
 function homeTabs(){
+  if(!can('personal'))return '';
   return '<div class="tabs no-print"><button class="'+(ui.tab==='company'?'on':'')+'" data-act="setTab" data-t="company">'+L('حساب‌های شرکت‌ها')+'</button><button class="'+(ui.tab==='personal'?'on':'')+'" data-act="setTab" data-t="personal">'+L('حساب‌های شخصی')+'</button></div>';
 }
 function persBal(a){return a.tx.reduce(function(t,x){return t+(x.type==='sub'?-x.amount:x.amount)},0)}
@@ -1684,7 +1873,7 @@ V.detail=function(p){
   var rows=[[(fco.i?fco.i+' ':'')+L('اسم شرکت'),esc(c.name)],
     [lab('date'),(timeOf(r)?'<bdi dir="ltr">'+D(timeOf(r))+'</bdi> / ':'')+fmtDate(r.date)],
     ['@@title'],
-    [lab('no'),D(esc(r.no))],[lab('idc'),val(r.idCard,1)],[lab('sender'),esc(r.sender)],[lab('receiver'),esc(r.receiver)],[lab('father'),val(r.fatherName)],
+    [lab('no'),D(esc(r.no))],[lab('idc'),val(r.idCard,1)],[lab('misc'),val(r.misc,1)],[lab('sender'),esc(r.sender)],[lab('receiver'),esc(r.receiver)],[lab('father'),val(r.fatherName)],
     [lab('amount'),money(r.amount)+' '+L('افغانی')],[lab('words'),words(r.amount)+' '+L('افغانی')],
     [lab('place'),val(r.place)],
     [(fmtGet('phone').i?fmtGet('phone').i+' ':'')+phoneTitle(r),val(r.phone,1)],
@@ -1718,6 +1907,7 @@ V.form=function(p){
   '<main>'+dateSelects(iso)+
   field('f_no',L(p.kind==='read'?'شماره حواله (خودکار)':'شماره حواله'),no,{ro:p.kind==='read',num:true,ltr:true})+
   field('f_idc',L('شماره تذکره (اختیاری)'),r?r.idCard:'',{num:true,ltr:true})+
+  field('f_misc',L('نمبر متفرقه (اختیاری)'),r?r.misc:'',{ltr:true})+
   field('f_sender',L('فرستنده'),r?r.sender:'')+
   field('f_receiver',L('گیرنده'),r?r.receiver:'')+
   field('f_father',L('ولد گیرنده (اختیاری)'),r?r.fatherName:'')+
@@ -1878,7 +2068,9 @@ function render(){
   document.title=L('دفتر حواله');
   var v=cur.v==='company'&&!co(cur.id)?'home':cur.v;
   if(v==='home'&&cur.v!=='home'){stack=[{v:'home'}];cur=stack[0]}
+  if(!can('personal'))ui.tab='company';
   app.innerHTML=V[v](cur);
+  applyPerms(app);
 }
 
 /* ---------- files ---------- */
@@ -2163,8 +2355,10 @@ function commonItems(noBackup){
 }
 A.homeMenu=function(){
   openMenu([
+    ME.admin?[{a:'adminPanel',t:'ورود مدیر'}]:[],
     (deferredInstall?[{a:'installApp',t:'نصب برنامه روی گوشی'}]:[]).concat([{a:'folderLogin',t:'ورود'},{a:'folderEdits',t:'ویرایش‌ها'}]),
-    commonItems()
+    commonItems(),
+    ME.email?[{a:'logoutApp',t:'خروج از حساب'}]:[]
   ],'تنظیمات');
 };
 A.folderLogin=function(){
@@ -2304,17 +2498,29 @@ A.saveCloudCfg=function(){
   saveFbConfig(v);closeSheet();toast(L('در حال اتصال به Firebase...'));initCloud();
 };
 A.doLogin=function(){
-  var email=$('#lg_email').value.trim(),pass=$('#lg_pass').value,m=$('#msg_login');
+  var email=$('#lg_email').value.trim().toLowerCase(),pass=$('#lg_pass').value,m=$('#msg_login');
+  function say(t){m.textContent=t;m.hidden=false}
   m.hidden=true;
-  if(!fb.auth)return;
-  fb.auth.signInWithEmailAndPassword(email,pass).catch(function(){
-    m.textContent=L('ورود ناموفق بود: ایمیل یا رمز عبور اشتباه است');m.hidden=false;
+  if(!email||!pass){say('ایمیل و رمز عبور را وارد کنید');return}
+  var f=failGet(email);
+  if(f.u>Date.now()){say(lockMsg(f.u));return}
+  authSignIn(email,pass).then(function(){
+    failSet(email,null);gateNote='';
+    if(window.__fakeAuth)enterApp(email);
+  }).catch(function(err){
+    var c=err&&err.code||'';
+    if(c==='auth/network-request-failed'){say('اتصال اینترنت برقرار نیست؛ بعد از وصل شدن دوباره تلاش کنید');return}
+    if(c==='auth/too-many-requests'){say('تلاش‌های زیاد؛ کمی بعد دوباره امتحان کنید');return}
+    var n=(f.n||0)+1;
+    if(n>=3){failSet(email,{n:0,u:Date.now()+864e5});say(lockMsg(Date.now()+864e5));return}
+    failSet(email,{n:n,u:0});
+    say('ورود ناموفق: ایمیل یا رمز عبور اشتباه است. '+D(3-n)+' فرصت باقی مانده است.');
   });
 };
 A.cloudDisconnect=function(){
   stopCloudSync();E.meta=null;E.key=null;E.saltId='';E.pending=null;E.loaded=false;hideEncGate();
   if(fb.auth)try{fb.auth.signOut()}catch(e){}
-  clearFbConfig();
+  clearFbConfig();clearMe();stopAccessSync();
   var g=document.getElementById('loginGate');if(g)g.remove();
   fb={app:null,auth:null,db:null,user:null,unsub:null};
   closeSheet();render();toast(L('اتصال ابری قطع شد؛ روی همین گوشی کار می‌کنید'));
@@ -2398,8 +2604,9 @@ document.addEventListener('input',function(e){
 A.saveRem=function(){
   clearErrs();
   var cur=stack[stack.length-1],c=co(cur.cid),edit=!!cur.rid,list=c[cur.kind];
+  if(!can(edit?'editRem':'addRem'))return;
   var v={
-    no:toLatin($('#f_no').value).trim(),idCard:toLatin($('#f_idc').value).trim(),
+    no:toLatin($('#f_no').value).trim(),idCard:toLatin($('#f_idc').value).trim(),misc:toLatin($('#f_misc').value).trim().slice(0,60),
     sender:$('#f_sender').value.trim(),receiver:$('#f_receiver').value.trim(),fatherName:$('#f_father').value.trim(),
     amount:Number(toLatin($('#f_amt').value).replace(/\D/g,'').slice(0,12))||0,place:$('#f_place').value.trim(),notes:$('#f_notes').value.trim(),
     phone:toLatin($('#f_phone').value).replace(/[^\d+\s\-()]/g,'').trim().slice(0,30),phoneLabel:'',
@@ -2466,6 +2673,7 @@ function shareText(c,r,fmt){
     else if(t==='title'){var ft=fmtGet('title',fmt);L.push((ft.i?ft.i+' ':'')+ft.l)}
     else if(t==='no')L.push(ln('no',D(r.no)));
     else if(t==='idc'){if(r.idCard)L.push(ln('idc',D(r.idCard)))}
+    else if(t==='misc'){if(r.misc)L.push(ln('misc',D(r.misc)))}
     else if(t==='sender')L.push(ln('sender',r.sender));
     else if(t==='receiver')L.push(ln('receiver',r.receiver));
     else if(t==='father'){if(r.fatherName)L.push(ln('father',r.fatherName))}
@@ -2518,6 +2726,7 @@ function receiptCardHTML(c,r){
   var rows=[rcRow(RC_ICONS.cal,L('تاریخ'),(timeOf(r)?D(timeOf(r))+' / ':'')+fmtDate(r.date))];
   var box=[rcRow(RC_ICONS.hash,L('شماره حواله'),D(r.no))];
   if(r.idCard)box.push(rcDivider(),rcRow(RC_ICONS.hash,L('شماره تذکره'),D(r.idCard)));
+  if(r.misc)box.push(rcDivider(),rcRow(RC_ICONS.hash,L('نمبر متفرقه'),D(r.misc)));
   box.push(rcDivider(),rcRow(RC_ICONS.user,L('فرستنده'),r.sender));
   box.push(rcDivider(),rcRow(RC_ICONS.user,L('گیرنده'),r.receiver));
   if(r.fatherName)box.push(rcDivider(),rcRow(RC_ICONS.user2,L('ولد گیرنده'),r.fatherName));
@@ -2646,7 +2855,7 @@ function fmtCollect(){
     if(a)x.i=a.value.trim();if(b)x.l=b.value.trim();if(c)x.v=c.value.trim();
   });
 }
-function fmtSample(){return {no:'0001',idCard:'1400-1234',sender:'علی',receiver:'رضا',fatherName:'احمد',amount:100000,place:'کابل: تانک تیل',phone:'0700000000',phoneLabel:'',notes:'توضیحات',date:todayISO(),time:nowTime(),createdAt:nowISO()}}
+function fmtSample(){return {no:'0001',idCard:'1400-1234',misc:'77-A',sender:'علی',receiver:'رضا',fatherName:'احمد',amount:100000,place:'کابل: تانک تیل',phone:'0700000000',phoneLabel:'',notes:'توضیحات',date:todayISO(),time:nowTime(),createdAt:nowISO()}}
 function fmtPrevUpdate(){fmtCollect();var e=$('#fmtPrev');if(e)e.textContent=shareText({name:'اسم شرکت'},fmtSample(),cleanFmt(fmtDraft))}
 function fmtPaint(){
   var rows=fmtDraft.order.map(function(t){
@@ -3027,6 +3236,79 @@ A.installApp=function(){
   try{d.prompt()}catch(e){}
 };
 
+/* ===== admin panel ===== */
+function userList(){
+  return Object.keys(ACC.users).map(function(k){var u=ACC.users[k];u.k=k;return u}).filter(function(u){return u.email!==ADMIN}).sort(function(a,b){return String(b.lastAt).localeCompare(String(a.lastAt))});
+}
+A.adminPanel=function(){
+  var us=userList();
+  var h='<h2 class="mh">'+L('ورود مدیر')+'</h2><p class="mu" style="margin:0 6px 12px">'+L('کاربرانی که با ایمیل وارد برنامه شده‌اند. روی ایمیل بزنید تا اجازه‌هایش را ببینید و تغییر دهید.')+'</p>'+
+    '<div class="sgrp"><div class="au"><span class="av" style="background:#22c55e">★</span><span style="flex:1;min-width:0"><span class="em">'+esc(ME.email||ADMIN)+'</span><small style="color:#22c55e">'+L('مدیر — همه چیز آزاد است')+'</small></span></div></div>';
+  if(!us.length)h+='<div class="empty"><b>'+L('هنوز کاربر دیگری وارد نشده')+'</b>'+L('وقتی پدر یا برادرتان با نسخهٔ جدید وارد شوند، اینجا دیده می‌شوند.')+'</div>';
+  else h+='<div class="sl">'+L('کاربران')+'</div><div class="sgrp">'+us.map(function(u){
+    var perm=PERMS.filter(function(d){return u.perms[d.k]}).length;
+    var sub=u.blocked?L('نمی‌تواند وارد شود'):(perm?D(perm)+' '+L('اجازه داده شده'):L('فقط حالت پایه'));
+    return '<div class="au'+(u.blocked?' blk':'')+'"><button class="ab" data-act="'+(u.blocked?'adminAllow':'adminUser')+'" data-k="'+esc(u.k)+'"><span class="av">'+esc((u.email[0]||'?').toUpperCase())+'</span><span style="min-width:0"><span class="em">'+esc(u.email)+'</span><small>'+esc(sub)+'</small></span></button>'+
+      (u.blocked?'':'<button class="kick" data-act="adminKick" data-k="'+esc(u.k)+'">'+L('اخراج')+'</button>')+'</div>';
+  }).join('')+'</div>';
+  openFull(h);
+};
+A.adminUser=function(el){
+  var k=el.dataset.k,u=ACC.users[k];if(!u)return;
+  var allOn=PERMS.every(function(d){return u.perms[d.k]});
+  var ord=PERMS.filter(function(d){return u.perms[d.k]}).concat(PERMS.filter(function(d){return !u.perms[d.k]}));
+  var rows=ord.map(function(d){return '<button class="sr" data-act="permToggle" data-k="'+esc(k)+'" data-p="'+d.k+'"><span class="si" style="background:#5b7cff">'+d.e+'</span><span class="st"><b>'+esc(L(d.t))+'</b></span>'+swH(!!u.perms[d.k])+'</button>'});
+  var allRow='<button class="sr" data-act="permAll" data-k="'+esc(k)+'"><span class="si" style="background:#22c55e">✅</span><span class="st"><b>'+L('همهٔ اجازه‌ها')+'</b></span>'+swH(allOn)+'</button>';
+  openFull('<h2 class="mh">'+esc(u.email)+'</h2><p class="mu" style="margin:0 6px 12px">'+L('هر گزینه‌ای که روشن نباشد، برای این کاربر کاملاً پنهان است. صفحهٔ اصلی، خوانده‌گی، پرداختی و تفاوت حساب همیشه دیده می‌شوند.')+'</p>'+
+    '<div class="sgrp">'+allRow+'</div>'+sgrp(rows,'اجازه‌ها')+
+    '<div class="btns"><button class="btn" data-act="adminPanel">'+L('بازگشت به فهرست')+'</button></div>');
+};
+function permSync(k){
+  var u=ACC.users[k];if(!sheetEl||!u)return;
+  Array.prototype.forEach.call(sheetEl.querySelectorAll('[data-act=permToggle]'),function(b){var sw=b.querySelector('.sw');if(sw)sw.classList.toggle('on',!!u.perms[b.dataset.p])});
+  var a=sheetEl.querySelector('[data-act=permAll] .sw');if(a)a.classList.toggle('on',PERMS.every(function(d){return u.perms[d.k]}));
+}
+A.permToggle=function(el){
+  var k=el.dataset.k,p=el.dataset.p,u=ACC.users[k];if(!u||!PERMS.some(function(d){return d.k===p}))return;
+  if(u.perms[p])delete u.perms[p];else u.perms[p]=true;
+  accSaveUser(k);permSync(k);
+};
+A.permAll=function(el){
+  var k=el.dataset.k,u=ACC.users[k];if(!u)return;
+  var all=PERMS.every(function(d){return u.perms[d.k]});
+  u.perms={};if(!all)PERMS.forEach(function(d){u.perms[d.k]=true});
+  accSaveUser(k);permSync(k);
+};
+A.adminKick=function(el){
+  var k=el.dataset.k,u=ACC.users[k];if(!u||u.email===ADMIN)return;
+  confirmSheet({title:L('اخراج کاربر'),msg:esc(u.email)+'<br>'+L('این ایمیل از برنامه بیرون انداخته می‌شود و حتی با رمز درست هم نمی‌تواند وارد شود، تا وقتی که شما دوباره اجازه بدهید.'),ok:'ادامه',danger:true},function(){
+    confirmSheet({title:L('تأیید دوباره'),msg:L('آیا واقعاً می‌خواهید این کاربر را اخراج کنید؟')+'<br><b>'+esc(u.email)+'</b>',ok:'بله، اخراج شود',danger:true},function(){
+      requireAuth(function(){
+        u.blocked=true;u.blockedAt=nowISO();accSaveUser(k);A.adminPanel();toast(L('کاربر اخراج شد'));
+      },true);
+    });
+  });
+};
+A.adminAllow=function(el){
+  var k=el.dataset.k,u=ACC.users[k];if(!u)return;
+  confirmSheet({title:L('این ایمیل نمی‌تواند وارد شود'),msg:esc(u.email)+'<br>'+L('اگر اجازه بدهید، می‌تواند دوباره وارد شود.'),ok:'اجازه می‌دهم'},function(){
+    u.blocked=false;u.blockedAt='';accSaveUser(k);A.adminPanel();toast(L('اجازهٔ ورود داده شد'));
+  });
+};
+A.logoutApp=function(){
+  confirmSheet({title:L('خروج از حساب'),msg:L('برای ورود دوباره، ایمیل و رمز عبور لازم است.'),ok:'خروج'},function(){
+    stopAccessSync();
+    if(fb.auth)try{fb.auth.signOut()}catch(e){}
+    else{clearMe();showLoginGate()}
+  });
+};
+
+/* permission guard on every action (also covers popup menus) */
+Object.keys(ACTPERM).forEach(function(k){
+  var f=A[k];if(typeof f!=='function')return;
+  A[k]=function(){if(!canAny(ACTPERM[k]))return;return f.apply(this,arguments)};
+});
+
 /* global click and keys */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
@@ -3038,6 +3320,7 @@ function closePop(){var m=document.querySelector('.mpop');if(m)m.remove();return
 function popMenu(btn,items){
   var had=closePop();
   if(had&&btn._pop){btn._pop=false;return}
+  items=items.filter(function(it){return okAct(it.a)});if(!items.length)return;
   var m=document.createElement('div');m.className='mpop';
   m.innerHTML=items.map(function(it){
     var ds='';Object.keys(btn.dataset).forEach(function(k){if(k!=='act'&&k!=='pop')ds+=' data-'+k.replace(/[A-Z]/g,function(c){return '-'+c.toLowerCase()})+'="'+esc(btn.dataset[k])+'"'});
@@ -3244,8 +3527,16 @@ if(!storageOk)setTimeout(function(){toast('ذخیره‌سازی مرورگر ف
 var lockOn=loadLockCfg().enabled;
 if(lockOn)document.documentElement.classList.add('locked');
 if(lockOn)showLockGate();
+accLoad();
+if(cloudEnabled()){
+  var cm='';try{cm=localStorage.getItem(ME_KEY)||''}catch(e){}
+  if(cm&&!isAllowed(cm)){clearMe();showLoginGate('این ایمیل اجازهٔ ورود ندارد.')}
+  else if(cm){ME={email:cm,admin:cm===ADMIN};if(amBlocked()){clearMe();showLoginGate('این ایمیل اجازهٔ ورود ندارد. با مدیر تماس بگیرید.')}}
+  else showLoginGate();
+}
 render();
 if(cloudEnabled())initCloud();
+/*@@HOOK@@*/
 (function(){
   var s=document.getElementById('splash');
   if(s){s.style.opacity='0';setTimeout(function(){s.remove()},300)}
