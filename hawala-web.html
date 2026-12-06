@@ -51,6 +51,14 @@ html.locked #app,html.locked #toast{display:none!important}
 .sw.on i{transform:translateX(22px);background:#0b0d12}
 .sw.on i svg{opacity:1}
 .au.blk small{color:#ef4444;font-weight:700}
+.card.rem{position:relative}
+.rtick{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(34,197,94,.35)}
+.rtick svg{width:16px;height:16px}
+.trw{margin-top:10px;padding:12px 14px}
+.trw .trh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.trw .trh b{font-size:14px}
+.trw .tri{font-size:12.5px;color:#8b93a7;margin-top:3px;line-height:1.7}
+.trw .trs{font-size:12.5px;color:#22c55e;margin-top:3px}
 </style>
 <style>
 :root{
@@ -768,6 +776,14 @@ function cleanList(a){
     };
   });
 }
+function cleanTrash(a){
+  var seen={};
+  return (Array.isArray(a)?a:[]).filter(function(x){return x&&typeof x==='object'&&x.rec&&typeof x.rec==='object'}).map(function(x){
+    var rc=cleanList([x.rec])[0];
+    var id=String(x.id||rc.id);rc.id=String(rc.id||id);
+    return {id:rc.id,kind:x.kind==='paid'?'paid':'read',rec:rc,deletedAt:String(x.deletedAt||nowISO()).slice(0,30),deletedBy:String(x.deletedBy||'').slice(0,80),updatedAt:String(x.updatedAt||x.deletedAt||nowISO()).slice(0,30)};
+  }).filter(function(x){if(seen[x.id])return false;seen[x.id]=1;return true}).slice(0,500);
+}
 function cleanClosed(a){
   return (Array.isArray(a)?a:[]).filter(function(x){return x&&typeof x==='object'}).map(function(x){
     var n=function(v){return Math.floor(Number(v)||0)};
@@ -866,7 +882,7 @@ function sanitize(d){
     if(!c||typeof c.name!=='string')return;
     out.companies.push({
       id:String(c.id||uid()),name:c.name.trim().slice(0,80)||'بدون نام',note:String(c.note||'').slice(0,300),
-      pinned:!!c.pinned,createdAt:String(c.createdAt||nowISO()),updatedAt:String(c.updatedAt||c.createdAt||nowISO()),read:cleanList(c.read),paid:cleanList(c.paid),closed:cleanClosed(c.closed)
+      pinned:!!c.pinned,createdAt:String(c.createdAt||nowISO()),updatedAt:String(c.updatedAt||c.createdAt||nowISO()),read:cleanList(c.read),paid:cleanList(c.paid),closed:cleanClosed(c.closed),trash:cleanTrash(c.trash)
     });
   });
   (Array.isArray(d&&d.personal)?d.personal:[]).forEach(function(a){
@@ -966,7 +982,7 @@ var ACTPERM={};
   g('lockset','lockSheet lockSetOff lockSetPin lockSetWebauthn lockSavePin guardToggle');
   g('theme','themeSheet setTheme setDigits setDateFmt setLang');
   g('threshold','thresholdSheet saveThreshold');
-  g('admin','folderLogin cloudSheet accountInfo cloudSetup saveCloudCfg encSetup encSetupGo encOff encOffGo encForgot encForgotGo cloudDisconnect adminPanel adminUser permToggle permAll adminKick adminAllow');
+  g('admin','trashSheet trashRestore trashPurge toggleSettled folderLogin cloudSheet accountInfo cloudSetup saveCloudCfg encSetup encSetupGo encOff encOffGo encForgot encForgotGo cloudDisconnect adminPanel adminUser permToggle permAll adminKick adminAllow');
   g(['addCo','hesabi','delCo','backup','export','theme','threshold','lockset','addrNums','fmt'],'coMenu');
 })();
 function accKey(e){return String(e||'').toLowerCase().replace(/[^a-z0-9]/g,'_')}
@@ -1101,6 +1117,7 @@ function allEntities(d,withSettings){
     m[entKey('company','',c.id)]={t:'company',c:'',i:c.id,u:tsOf(c),data:{id:c.id,name:c.name,note:c.note,pinned:!!c.pinned,createdAt:c.createdAt}};
     ['read','paid'].forEach(function(k){c[k].forEach(function(r){m[entKey(k,c.id,r.id)]={t:k,c:c.id,i:r.id,u:tsOf(r),data:r}})});
     c.closed.forEach(function(x){m[entKey('closed',c.id,x.id)]={t:'closed',c:c.id,i:x.id,u:tsOf(x),data:x}});
+    (c.trash||[]).forEach(function(x){m[entKey('trash',c.id,x.id)]={t:'trash',c:c.id,i:x.id,u:tsOf(x),data:x}});
   });
   (d.personal||[]).forEach(function(a){
     m[entKey('pacc','',a.id)]={t:'pacc',c:'',i:a.id,u:tsOf(a),data:{id:a.id,name:a.name,note:a.note,createdAt:a.createdAt}};
@@ -1216,7 +1233,7 @@ function applyEntity(e){
   var ch=false;
   if(e.t==='company'){
     var c=co(e.i),z=e.d||{};
-    if(!c){db.companies.push({id:e.i,name:String(z.name||'بدون نام').slice(0,80),note:String(z.note||'').slice(0,300),pinned:!!z.pinned,createdAt:String(z.createdAt||nowISO()),updatedAt:e.u,read:[],paid:[],closed:[]});ch=true}
+    if(!c){db.companies.push({id:e.i,name:String(z.name||'بدون نام').slice(0,80),note:String(z.note||'').slice(0,300),pinned:!!z.pinned,createdAt:String(z.createdAt||nowISO()),updatedAt:e.u,read:[],paid:[],closed:[],trash:[]});ch=true}
     else if(e.u>tsOf(c)){c.name=String(z.name||c.name).slice(0,80);c.note=String(z.note||'').slice(0,300);c.pinned=!!z.pinned;c.updatedAt=e.u;ch=true}
   }else if(e.t==='pacc'){
     var pz=e.d||{},pl=pa(e.i);
@@ -1233,10 +1250,10 @@ function applyEntity(e){
     var arr=cc[e.t];if(!Array.isArray(arr))return false;
     var loc=arr.find(function(x){return x.id===e.i});
     if(!loc){
-      var inc=e.t==='closed'?cleanClosed([e.d])[0]:cleanList([e.d])[0];
+      var inc=e.t==='closed'?cleanClosed([e.d])[0]:e.t==='trash'?cleanTrash([e.d])[0]:cleanList([e.d])[0];if(!inc)return false;
       inc.id=e.i;inc.updatedAt=e.u;arr.push(inc);ch=true;
     }else if(e.u>tsOf(loc)){
-      var inc2=e.t==='closed'?cleanClosed([e.d])[0]:cleanList([e.d])[0];
+      var inc2=e.t==='closed'?cleanClosed([e.d])[0]:e.t==='trash'?cleanTrash([e.d])[0]:cleanList([e.d])[0];if(!inc2)return false;
       inc2.id=e.i;inc2.updatedAt=e.u;
       arr[arr.indexOf(loc)]=inc2;ch=true;
     }
@@ -1286,7 +1303,7 @@ function applyCloudData(data,pre){
     if(!(E.meta&&!e.enc))pushedTs[k]=e.u; /* plain record while encryption is on: re-encrypt it on the next push */
     list.push(e);
   });
-  var rank={settings:0,company:1,pacc:1,read:2,paid:2,closed:2,ptx:2};
+  var rank={settings:0,company:1,pacc:1,read:2,paid:2,closed:2,ptx:2,trash:3};
   list.sort(function(a,b){return (rank[a.t]||9)-(rank[b.t]||9)});
   list.forEach(function(e){if(applyEntity(e))changed=true});
   try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
@@ -1484,6 +1501,7 @@ report:{i:'doc',c:'#14b8a6',s:'چاپ یا ذخیره به‌صورت PDF'},
 reportAll:{i:'doc',c:'#14b8a6',s:'همهٔ حساب‌ها در یک فایل PDF'},
 delCo:{i:'trash',c:'#ef4444',s:'حذف همیشگی حساب'},
 delPers:{i:'trash',c:'#ef4444',s:'حذف همیشگی حساب'},
+trashSheet:{i:'trash',c:'#ef4444',s:'حواله‌های حذف‌شده؛ برگرداندن'},
 adminPanel:{i:'key',c:'#ef4444',s:'کاربران، اجازه‌ها و اخراج'},
 logoutApp:{i:'plug',c:'#64748b',s:'خروج و ورود با ایمیل دیگر'}
 };
@@ -1845,9 +1863,10 @@ V.company=function(p){
   '</main>';
 };
 
-function remRows(list){
+function remRows(list,c){
+  var inC=c?closedIdSet(c):{};
   return list.length?list.slice().sort(byNew).map(function(r){
-    return '<button class="card rem" data-act="openRem" data-id="'+r.id+'"><div class="rem-top"><span class="rno">'+L('شماره')+' '+D(r.no)+'</span><span class="ramt">'+money(r.amount)+'</span></div>'+
+    return '<button class="card rem" data-act="openRem" data-id="'+r.id+'">'+((r.settled||inC[r.id])?'<span class="rtick" title="'+esc(L('در حسابی حساب شده'))+'">'+SWCK+'</span>':'')+'<div class="rem-top"><span class="rno">'+L('شماره')+' '+D(r.no)+'</span><span class="ramt">'+money(r.amount)+'</span></div>'+
       '<div class="rem-mid"><span class="pl">'+L('فرستنده')+':</span> '+esc(r.sender)+'</div><div class="rem-mid"><span class="pl">'+L('گیرنده')+':</span> '+esc(r.receiver)+'</div>'+(r.createdBy?'<div class="rem-by">'+esc(r.createdBy)+'</div>':'')+
       '<div class="rem-bot"><span>'+(timeOf(r)?'<bdi dir="ltr">'+D(timeOf(r))+'</bdi> / ':'')+fmtDate(r.date)+'</span><span class="chips">'+(r.edited?'<span class="chip">'+L('ویرایش‌شده')+'</span>':'')+'<span class="chip">'+D(r.shares)+' '+L('بار ارسال')+'</span></span></div></button>';
   }).join(''):'<div class="empty"><b>'+L('حواله‌ای پیدا نشد')+'</b>'+L('عبارت دیگری را جستجو کنید.')+'</div>';
@@ -1859,7 +1878,7 @@ V.list=function(p){
   return header((db.lang==='en'?'Remittances — ':'حواله‌های ')+KL(p.kind),{back:true,actions:['<button class="ib" data-act="toggleListSearch" aria-label="'+L('جستجو')+'">'+I.search+'</button>']})+
   '<main><div class="card sumbar vs"><div class="sb1"><small>'+L('جمع مبلغ (افغانی)')+'</small><b class="hs-ind">'+money(t.total)+'</b></div><div class="hs-sub" style="text-align:end;margin:-2px 0 8px;line-height:1.7;color:#5b7cff">'+(t.total>0?words(t.total):L('صفر'))+' '+L('افغانی')+'</div><div class="sb2"><small>'+L('تعداد')+'</small><b class="hs-ind">'+D(t.count)+'</b></div></div>'+
   (ui.listSearchOpen?'<div class="field search"><input id="lq" type="search" placeholder="'+L('جستجو در این لیست')+'" value="'+esc(ui.listQ)+'" autocomplete="off"></div>':'')+
-  '<div id="rlist">'+(full.length?remRows(list):'<div class="empty"><b>'+L('حواله‌ای ثبت نشده')+'</b>'+L('با «ثبت حواله» اولین مورد را اضافه کنید.')+'</div>')+'</div>'+
+  '<div id="rlist">'+(full.length?remRows(list,c):'<div class="empty"><b>'+L('حواله‌ای ثبت نشده')+'</b>'+L('با «ثبت حواله» اولین مورد را اضافه کنید.')+'</div>')+'</div>'+
   '<button class="fab no-print" data-act="newRem" aria-label="'+L('ثبت حواله')+'">'+I.plus+'</button>'+
   '</main>';
 };
@@ -1880,6 +1899,7 @@ V.detail=function(p){
     ['📱 '+L('شماره تماس حواله‌کننده'),val(r.custPhone,1)],
     [lab('notes'),r.notes?esc(r.notes):NO]];
   rows.push([L('تعداد ارسال'),D(r.shares)+' '+L('بار')]);
+  if(r.settled)rows.push([L('وضعیت حساب'),L('حساب‌شده')]);
   if(r.createdBy)rows.push([L('ثبت‌شده توسط'),esc(r.createdBy)]);
   if(r.edited)rows.push([L('ویرایش'),(r.editedAt?fmtStamp(r.editedAt):L('ویرایش‌شده'))+(r.editedBy?' — '+L('توسط')+' '+esc(r.editedBy):'')]);
   return header(L('حواله')+' '+D(r.no),{back:true,actions:['<button class="ib" data-pop="1" data-act="detMenu" aria-label="'+L('منو')+'">'+I.more+'</button>']})+
@@ -2355,7 +2375,7 @@ function commonItems(noBackup){
 }
 A.homeMenu=function(){
   openMenu([
-    ME.admin?[{a:'adminPanel',t:'ورود مدیر'}]:[],
+    (ME.admin?[{a:'adminPanel',t:'ورود مدیر'}]:[]).concat(canAll()?[{a:'trashSheet',t:'سطل زباله'}]:[]),
     (deferredInstall?[{a:'installApp',t:'نصب برنامه روی گوشی'}]:[]).concat([{a:'folderLogin',t:'ورود'},{a:'folderEdits',t:'ویرایش‌ها'}]),
     commonItems(),
     ME.email?[{a:'logoutApp',t:'خروج از حساب'}]:[]
@@ -2568,7 +2588,7 @@ A.saveCo=function(el){
   if(dup){showErr('c_name',L('حسابی با این نام وجود دارد'));return}
   if(id){var c=co(id);c.name=name;c.note=note;c.updatedAt=nowISO();clearCloudDeleted('company','',id);save();closeSheet();render();toast(L('حساب ذخیره شد'))}
   else requireAuth(function(){
-    var n={id:uid(),name:name,note:note,pinned:false,createdAt:nowISO(),updatedAt:nowISO(),read:[],paid:[],closed:[]};
+    var n={id:uid(),name:name,note:note,pinned:false,createdAt:nowISO(),updatedAt:nowISO(),read:[],paid:[],closed:[],trash:[]};
     db.companies.push(n);save();closeSheet();ui.q='';ui.searchOpen=false;go('company',{id:n.id});toast(L('حساب اضافه شد'));
   });
 };
@@ -2576,7 +2596,7 @@ A.delCo=function(){
   var c=co(stack[stack.length-1].id);
   confirmSheet({title:(db.lang==='en'?'Delete account "'+c.name+'"':'حذف حساب «'+c.name+'»'),msg:L('همهٔ حواله‌ها و تاریخچهٔ ماه‌های این حساب برای همیشه پاک می‌شود. اگر مطمئن نیستید، ابتدا پشتیبان بگیرید.'),ok:'حذف حساب',danger:true},function(){
     requireAuth(function(){
-    markCloudDeleted('company','',c.id);['read','paid','closed'].forEach(function(k){c[k].forEach(function(z){markCloudDeleted(k,c.id,z.id)})});
+    markCloudDeleted('company','',c.id);['read','paid','closed','trash'].forEach(function(k){(c[k]||[]).forEach(function(z){markCloudDeleted(k,c.id,z.id)})});
     db.companies=db.companies.filter(function(x){return x.id!==c.id});save();stack=[{v:'home'}];render();toast(L('حساب حذف شد'));
     });
   });
@@ -2596,7 +2616,7 @@ document.addEventListener('input',function(e){
   }else if(t.id==='lq'){
     ui.listQ=t.value;var cur=stack[stack.length-1],full=co(cur.cid)[cur.kind];
     var filtered=ui.listQ?full.filter(function(r){return norm(r.sender+' '+r.receiver+' '+r.no+' '+r.place+' '+r.notes+' '+r.fatherName).indexOf(norm(ui.listQ))>-1}):full;
-    var rl=$('#rlist');if(rl)rl.innerHTML=full.length?remRows(filtered):'<div class="empty"><b>حواله‌ای ثبت نشده</b>با «ثبت حواله» اولین مورد را اضافه کنید.</div>';
+    var rl=$('#rlist');if(rl)rl.innerHTML=full.length?remRows(filtered,co(cur.cid)):'<div class="empty"><b>حواله‌ای ثبت نشده</b>با «ثبت حواله» اولین مورد را اضافه کنید.</div>';
   }
 });
 
@@ -2651,6 +2671,10 @@ A.delRem=function(){
   var r=c[cur.kind].find(function(x){return x.id===cur.rid});
   confirmSheet({title:L('حذف حواله')+' '+D(r.no),msg:L('این حواله حذف می‌شود و جمع‌ها دوباره محاسبه می‌شوند.'),ok:'حذف حواله',danger:true},function(){
     requireAuth(function(){
+    var snap=JSON.parse(JSON.stringify(r));if(closedIdSet(c)[r.id])snap.settled=true;
+    c.trash=(c.trash||[]).filter(function(x){return x.id!==r.id});
+    c.trash.unshift({id:r.id,kind:cur.kind,rec:snap,deletedAt:nowISO(),deletedBy:currentUserLabel()||'',updatedAt:nowISO()});
+    clearCloudDeleted('trash',c.id,r.id);
     markCloudDeleted(cur.kind,cur.cid,r.id);c[cur.kind]=c[cur.kind].filter(function(x){return x.id!==r.id});save();stack.pop();render();toast(L('حواله حذف شد'));
     });
   });
@@ -2810,7 +2834,17 @@ A.dlReceiptImg=function(el){
   var a=document.createElement('a');a.href=el.dataset.url;a.download=el.dataset.name;document.body.appendChild(a);a.click();a.remove();
   bumpShare(curRem().r);
 };
-A.detMenu=function(el){popMenu(el,[{a:'editRem',t:'ویرایش'},{a:'delRem',t:'حذف',d:1}])};
+A.detMenu=function(el){
+  var cur=stack[stack.length-1],c=co(cur.cid),r=c&&c[cur.kind].find(function(x){return x.id===cur.rid});
+  popMenu(el,[{a:'editRem',t:'ویرایش'},{a:'toggleSettled',t:r&&r.settled?'برداشتن علامت «حساب‌شده»':'علامت «حساب‌شده»'},{a:'delRem',t:'حذف',d:1}]);
+};
+A.toggleSettled=function(){
+  var cur=stack[stack.length-1],c=co(cur.cid),r=c[cur.kind].find(function(x){return x.id===cur.rid});if(!r)return;
+  var on=!r.settled;
+  confirmSheet({title:L(on?'علامت «حساب‌شده»':'برداشتن علامت «حساب‌شده»'),msg:L(on?'این حواله در لیست و جمع‌ها می‌ماند، اما در «حسابی» بعدی دوباره شمرده نمی‌شود (چون قبلاً حساب شده است).':'این حواله دوباره در «حسابی» بعدی شمرده می‌شود.'),ok:on?'علامت بزن':'بردار'},function(){
+    r.settled=on;r.updatedAt=nowISO();save();render();toast(L(on?'حساب‌شده علامت خورد':'علامت برداشته شد'));
+  });
+};
 A.printReceipt=function(){
   var x=curRem();
   toast(L('در حال آماده‌سازی رسید...'));
@@ -3234,6 +3268,44 @@ A.installApp=function(){
   if(!deferredInstall)return;
   var d=deferredInstall;deferredInstall=null;
   try{d.prompt()}catch(e){}
+};
+
+/* ===== trash (recycle bin, admin only) ===== */
+function trashAll(){
+  var o=[];
+  db.companies.forEach(function(c){(c.trash||[]).forEach(function(x){o.push({c:c,x:x})})});
+  return o.sort(function(a,b){return String(b.x.deletedAt).localeCompare(String(a.x.deletedAt))});
+}
+A.trashSheet=function(){
+  var all=trashAll();
+  var h='<h2 class="mh">'+L('سطل زباله')+'</h2><p class="mu" style="margin:0 6px 12px">'+L('حواله‌های حذف‌شده اینجا می‌مانند. با «برگرداندن»، حواله سر جایش برمی‌گردد. اگر در یک حسابی بوده باشد، دوباره در حسابی بعدی شمرده نمی‌شود.')+'</p>';
+  if(!all.length)h+='<div class="empty"><b>'+L('سطل زباله خالی است')+'</b>'+L('از این به بعد هر حواله‌ای که حذف شود اینجا می‌آید.')+'</div>';
+  else h+=all.map(function(w){
+    var r=w.x.rec,c=w.c;
+    return '<div class="card trw"><div class="trh"><b>'+esc(c.name)+' · '+KL(w.x.kind)+' · '+L('شماره')+' '+D(esc(r.no))+'</b><span class="ramt">'+money(r.amount)+'</span></div>'+
+      '<div class="tri">'+esc(r.sender)+' ← '+esc(r.receiver)+'</div>'+
+      '<div class="tri">'+L('حذف شد')+': '+fmtStamp(w.x.deletedAt)+(w.x.deletedBy?' — '+L('توسط')+' '+esc(w.x.deletedBy):'')+'</div>'+
+      (r.settled?'<div class="trs">✓ '+L('در حسابی حساب شده است')+'</div>':'')+
+      '<div class="btns" style="margin-top:10px"><button class="btn pri" data-act="trashRestore" data-c="'+esc(c.id)+'" data-id="'+esc(w.x.id)+'">'+L('برگرداندن')+'</button><button class="btn dng" data-act="trashPurge" data-c="'+esc(c.id)+'" data-id="'+esc(w.x.id)+'">'+L('حذف همیشگی')+'</button></div></div>';
+  }).join('');
+  openFull(h);
+};
+A.trashRestore=function(el){
+  var c=co(el.dataset.c),id=el.dataset.id;if(!c)return;
+  var x=(c.trash||[]).find(function(z){return z.id===id});if(!x)return;
+  var list=c[x.kind];
+  if(!list.some(function(r){return r.id===id})){
+    var r=JSON.parse(JSON.stringify(x.rec));r.updatedAt=nowISO();
+    list.push(r);clearCloudDeleted(x.kind,c.id,id);
+  }
+  c.trash=c.trash.filter(function(z){return z.id!==id});markCloudDeleted('trash',c.id,id);
+  save();render();A.trashSheet();toast(L('حواله برگردانده شد'));
+};
+A.trashPurge=function(el){
+  var c=co(el.dataset.c),id=el.dataset.id;if(!c)return;
+  confirmSheet({title:L('حذف همیشگی'),msg:L('این حواله برای همیشه پاک می‌شود و دیگر برنمی‌گردد.'),ok:'حذف همیشگی',danger:true},function(){
+    c.trash=(c.trash||[]).filter(function(z){return z.id!==id});markCloudDeleted('trash',c.id,id);save();A.trashSheet();toast(L('برای همیشه حذف شد'));
+  });
 };
 
 /* ===== admin panel ===== */
