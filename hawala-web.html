@@ -1069,15 +1069,9 @@ function startAccessSync(){
   stopAccessSync();
   if(!fb.db||window.__TESTMODE)return;
   accUnsub=fb.db.collection('hawala_shared').doc('access').onSnapshot(function(snap){
-    if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
+    /* permissions are read ONLY from a real server answer: a cache / pending-write snapshot can hold just the self-registration fields (no perms) */
+    if(snap.metadata&&snap.metadata.fromCache)return;
     var old=myPermSig();
-    if(ME.admin&&snap.exists){
-      var raw=(snap.data()||{}).users||{};
-      Object.keys(raw).forEach(function(k){
-        var em=raw[k]&&raw[k].email;
-        if(!isAllowed(em)){var up={};up['users.'+k]=firebase.firestore.FieldValue.delete();fb.db.collection('hawala_shared').doc('access').update(up).catch(function(){})}
-      });
-    }
     ACC=cleanAcc(snap.exists?snap.data():{});accApplyDirty();accCache();accFlush();
     if(amBlocked()){kickOut('مدیر شما را از برنامه بیرون انداخته است. نمی‌توانید وارد شوید.');return}
     if(myPermSig()!==old){closeSheet();render()}
