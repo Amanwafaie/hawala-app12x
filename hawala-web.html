@@ -769,14 +769,38 @@ function norm(s){return toLatin(s).toLowerCase().trim()}
 /* remittance search: number, misc number, sender, receiver, amount (exact) and date only; every word typed must match one of these */
 function remMatch(r,q){
   var nq=norm(q),toks=nq.split(/\s+/).filter(Boolean);if(!toks.length)return true;
-  var fld=norm((r.no||'')+' '+(r.misc||'')+' '+r.sender+' '+r.receiver);
-  var dt=norm(fmtDate(r.date)+' '+r.date);
-  var amt=String(Math.round(Number(r.amount)||0));
-  if(toks.length>1&&dt.indexOf(nq)>-1)return true; /* whole phrase is a date, e.g. «18 قوس» */
-  return toks.every(function(t){
-    if(fld.indexOf(t)>-1)return true;
-    var d=t.replace(/[,\u066c\u060c]/g,'');
-    if(/^\d+$/.test(d))return d.replace(/^0+(?=\d)/,'')===amt; /* a plain number never matches the date, so «12» finds remittance no. 12, not everything of December */
+  var dt=norm(fmtDate(r.date)+' '+r.date),amt=String(Math.round(Number(r.amount)||0));
+  function nz(x){return String(x).replace(/[,٬،]/g,'').replace(/^0+(?=\d)/,'')}
+  function nrm(x){return norm(String(x==null?'':x)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/‌/g,'')}
+  var LAB={'نمبر':'no','نمر':'no','شماره':'no','شمار':'no','number':'no','no':'no','متفرقه':'misc','مبلغ':'amt','پول':'amt','فرستنده':'sender','گیرنده':'receiver','تاریخ':'date'};
+  /* words like «نمبر», «متفرقه», «مبلغ» only choose the field the next words are searched in */
+  var items=[],field='',i,w;
+  for(i=0;i<toks.length;i++){
+    w=nrm(toks[i]);
+    if(LAB[w]){
+      var f=LAB[w];
+      if(f==='no'&&i+1<toks.length&&nrm(toks[i+1])==='متفرقه'){f='misc';i++}
+      else if(f==='no'&&i+1<toks.length&&nrm(toks[i+1])==='حواله'){i++}
+      field=f;continue;
+    }
+    items.push({t:toks[i],f:field});
+  }
+  if(!items.length)return true;
+  var any=norm((r.no||'')+' '+(r.misc||'')+' '+r.sender+' '+r.receiver);
+  if(items.length>1&&items.every(function(x){return x.f==='date'})&&dt.indexOf(items.map(function(x){return x.t}).join(' '))>-1)return true;
+  if(items.length>1&&!field&&dt.indexOf(items.map(function(x){return x.t}).join(' '))>-1)return true; /* whole phrase is a date, e.g. «18 قوس» */
+  return items.every(function(x){
+    var t=x.t,d=nz(t),num=/^\d+$/.test(d);
+    switch(x.f){
+      case 'no':return num?nz(r.no||'')===d:norm(r.no||'').indexOf(t)>-1;
+      case 'misc':return norm(r.misc||'').indexOf(t)>-1||(num&&nz(r.misc||'')===d);
+      case 'amt':return num&&d===amt;
+      case 'sender':return nrm(r.sender).indexOf(nrm(t))>-1;
+      case 'receiver':return nrm(r.receiver).indexOf(nrm(t))>-1;
+      case 'date':return dt.indexOf(t)>-1;
+    }
+    if(any.indexOf(t)>-1||nrm(any).indexOf(nrm(t))>-1)return true;
+    if(num)return d===amt; /* a plain number never matches the date */
     return dt.indexOf(t)>-1;
   });
 }
@@ -1638,6 +1662,7 @@ function restoreScroll(){
   var t=stack[stack.length-1],y=t&&t.sy,id=t&&t.hl;
   if(t){delete t.sy;delete t.hl}
   window.scrollTo(0,y||0);
+  if(y){[120,350].forEach(function(ms){setTimeout(function(){if(stack[stack.length-1]===t&&window.scrollY<5)window.scrollTo(0,y)},ms)})} /* the phone back button makes the browser jump to the top once more */
   if(id){var el=document.querySelector('.card.rem[data-id="'+id+'"]');if(el){el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1800)}}
 }
 function header(title,o){
@@ -3586,12 +3611,31 @@ function fmtDT(iso){var d=new Date(iso);if(isNaN(d))return '';return fmtStamp(is
 function userList(){
   return Object.keys(ACC.users).map(function(k){var u=ACC.users[k];u.k=k;return u}).filter(function(u){return u.email!==ADMIN}).sort(function(a,b){return String(b.lastAt).localeCompare(String(a.lastAt))});
 }
+function u8(x){try{return new TextEncoder().encode(String(x)).length}catch(e){return String(x).length*2}}
+function cloudSizeEst(){
+  var ents=allEntities(db,true),tot=400,enc=!!E.meta;
+  Object.keys(ents).forEach(function(k){
+    var e=ents[k];if(!e.u)return;
+    var plain=JSON.stringify({t:e.t,c:e.c,i:e.i,u:e.u,d:e.data}),len=u8(plain);
+    if(enc){var dl=u8(JSON.stringify(e.data));len=len-dl+Math.ceil((dl+28)/3)*4+6}
+    tot+=u8(k)+len+2;
+  });
+  (db.cloudDeleted||[]).forEach(function(x){tot+=u8(x.k)+u8(JSON.stringify({t:x.t,c:x.c,i:x.i,u:x.u}))+4});
+  return tot;
+}
+function cloudGauge(){
+  var b=cloudSizeEst(),pc=b/1048576*100,sh=pc<1?'<1':String(Math.round(pc)),col=pc>=70?'#ef4444':(pc>=50?'#f59e0b':'#22c55e');
+  return '<div class="sl">'+L('حافظهٔ ابری')+'</div><div class="sgrp"><div class="au" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span>'+L('پر بودن سند ابری (تخمینی)')+'</span><span style="color:'+col+'">'+D(sh)+'٪</span></div>'+
+    '<div style="height:8px;border-radius:6px;background:rgba(127,127,127,.25);margin:8px 0;overflow:hidden"><div style="height:100%;width:'+Math.max(2,Math.min(100,pc))+'%;background:'+col+'"></div></div>'+
+    '<small style="color:#8b93a7">'+D(Math.round(b/1024))+' '+L('کیلوبایت از ۱۰۲۴')+(E.meta?' · '+L('رمزگذاری روشن'):'')+'</small>'+
+    (pc>=50?'<div class="hnote" style="margin-top:8px">'+L('سند ابری از نیمه گذشته؛ وقت آن است که برای بخش‌بندی داده‌ها اقدام کنیم.')+'</div>':'')+'</div></div>';
+}
 A.adminPanel=function(){
   var us=userList();
   var off=!navigator.onLine,pendN=Object.keys(dirtyGet()).length;
   var h='<h2 class="mh">'+L('ورود مدیر')+'</h2><p class="mu" style="margin:0 6px 12px">'+L('کاربرانی که با ایمیل وارد برنامه شده‌اند. روی ایمیل بزنید تا اجازه‌هایش را ببینید و تغییر دهید.')+'</p>'+
     (off?'<div class="hnote">'+L('آفلاین هستید؛ آخرین فهرستِ ذخیره‌شده نشان داده می‌شود. تغییراتی که بدهید، وقتی اینترنت وصل شد خودکار همگام می‌شود.')+'</div>':(pendN?'<div class="hnote">'+L('تغییرات شما در حال همگام‌سازی است...')+'</div>':''))+
-    '<div class="sgrp"><div class="au"><span class="av" style="background:#22c55e">★</span><span style="flex:1;min-width:0"><span class="em">'+esc(ME.email||ADMIN)+'</span><small style="color:#22c55e">'+L('مدیر — همه چیز آزاد است')+'</small></span></div></div>';
+    '<div class="sgrp"><div class="au"><span class="av" style="background:#22c55e">★</span><span style="flex:1;min-width:0"><span class="em">'+esc(ME.email||ADMIN)+'</span><small style="color:#22c55e">'+L('مدیر — همه چیز آزاد است')+'</small></span></div></div>'+cloudGauge();
   if(!us.length)h+='<div class="empty"><b>'+L('هنوز کاربر دیگری وارد نشده')+'</b>'+L('وقتی پدر یا برادرتان با نسخهٔ جدید وارد شوند، اینجا دیده می‌شوند.')+'</div>';
   else h+='<div class="sl">'+L('کاربران')+'</div><div class="sgrp">'+us.map(function(u){
     var perm=PERMS.filter(function(d){return u.perms[d.k]}).length;
@@ -3817,6 +3861,7 @@ var exitArm=0;
 try{history.replaceState({hw:0},'')}catch(e){}
 /* Chrome skips history entries a page adds without a user gesture, so the extra "back" entry is added on the
    first touch/tap (and re-added whenever it is missing), never at load */
+try{history.scrollRestoration='manual'}catch(e){}
 function armBack(){try{if(!history.state||history.state.hw!==1)history.pushState({hw:1},'')}catch(e){}}
 document.addEventListener('pointerdown',armBack,true);
 document.addEventListener('touchstart',armBack,{capture:true,passive:true});
