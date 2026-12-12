@@ -52,6 +52,7 @@ html.locked #app,html.locked #toast{display:none!important}
 .sw.on i svg{opacity:1}
 .au.blk small{color:#ef4444;font-weight:700}
 .card.rem{position:relative}
+.card.rem.flash{animation:remflash 1.6s ease}@keyframes remflash{0%,60%{box-shadow:0 0 0 2px #5b7cff,0 0 18px rgba(91,124,255,.45)}100%{box-shadow:none}}
 .rtick{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(34,197,94,.35)}
 .rtick svg{width:16px;height:16px}
 .trw{margin-top:10px;padding:12px 14px}
@@ -765,6 +766,21 @@ function timeOf(r){
 }
 function phoneTitle(r){return L(fmtGet('phone').l||'نمبر تماس')+(r.phoneLabel&&r.phoneLabel!=='مشتری'?' '+r.phoneLabel:'')}
 function norm(s){return toLatin(s).toLowerCase().trim()}
+/* remittance search: number, misc number, sender, receiver, amount (exact) and date only; every word typed must match one of these */
+function remMatch(r,q){
+  var nq=norm(q),toks=nq.split(/\s+/).filter(Boolean);if(!toks.length)return true;
+  var fld=norm((r.no||'')+' '+(r.misc||'')+' '+r.sender+' '+r.receiver);
+  var dt=norm(fmtDate(r.date)+' '+r.date);
+  var amt=String(Math.round(Number(r.amount)||0));
+  if(toks.length>1&&dt.indexOf(nq)>-1)return true; /* whole phrase is a date, e.g. «18 قوس» */
+  return toks.every(function(t){
+    if(fld.indexOf(t)>-1)return true;
+    var d=t.replace(/[,\u066c\u060c]/g,'');
+    if(/^\d+$/.test(d))return d.replace(/^0+(?=\d)/,'')===amt; /* a plain number never matches the date, so «12» finds remittance no. 12, not everything of December */
+    return dt.indexOf(t)>-1;
+  });
+}
+
 
 /* ---------- data ---------- */
 function blank(){return {v:2,theme:'night',digits:'fa',dateFmt:'jalali',lang:'fa',lastBackup:'',debtThreshold:500000,inactiveDays:30,settingsUpdatedAt:'',addrs:[],nums:[],fmt:{ov:{},extra:[],order:[]},cloudDeleted:[],companies:[],personal:[]}}
@@ -1614,9 +1630,16 @@ document.addEventListener('touchcancel',function(){swp=null});
 function navBack(){
   if(stack.length<=1||navBusy)return;
   if(navReduced()){back();return}
-  var w=navTakeOut();stack.pop();render();window.scrollTo(0,0);navSlideOut(w);
+  var w=navTakeOut();stack.pop();render();restoreScroll();navSlideOut(w);
 }
-function back(){if(stack.length>1)stack.pop();render();window.scrollTo(0,0)}
+function back(){if(stack.length>1)stack.pop();render();restoreScroll()}
+/* coming back from a remittance: return to the same place in the list and flash that remittance */
+function restoreScroll(){
+  var t=stack[stack.length-1],y=t&&t.sy,id=t&&t.hl;
+  if(t){delete t.sy;delete t.hl}
+  window.scrollTo(0,y||0);
+  if(id){var el=document.querySelector('.card.rem[data-id="'+id+'"]');if(el){el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1800)}}
+}
 function header(title,o){
   o=o||{};
   var backLbl=db.lang==='en'?'Back':'بازگشت';
@@ -1671,8 +1694,7 @@ function remGlobalResults(q){
   db.companies.forEach(function(c){
     ['read','paid'].forEach(function(k){
       c[k].forEach(function(r){
-        var hay=norm(r.sender+' '+r.receiver+' '+r.no+' '+r.place+' '+r.notes+' '+r.fatherName);
-        if(hay.indexOf(norm(q))>-1)hits.push({c:c,k:k,r:r});
+        if(remMatch(r,q))hits.push({c:c,k:k,r:r});
       });
     });
   });
@@ -1910,7 +1932,7 @@ function remRows(list,c){
 V.list=function(p){
   var c=co(p.cid),full=c[p.kind],t=calc(full);
   var q=ui.listSearchOpen?ui.listQ:'';
-  var list=q?full.filter(function(r){return norm(r.sender+' '+r.receiver+' '+r.no+' '+r.place+' '+r.notes+' '+r.fatherName).indexOf(norm(q))>-1}):full;
+  var list=q?full.filter(function(r){return remMatch(r,q)}):full;
   return header((db.lang==='en'?'Remittances — ':'حواله‌های ')+KL(p.kind),{back:true,actions:['<button class="ib" data-act="toggleListSearch" aria-label="'+L('جستجو')+'">'+I.search+'</button>']})+
   '<main><div class="card sumbar vs"><div class="sb1"><small>'+L('جمع مبلغ (افغانی)')+'</small><b class="hs-ind">'+money(t.total)+'</b></div><div class="hs-sub" style="text-align:end;margin:-2px 0 8px;line-height:1.7;color:#5b7cff">'+(t.total>0?words(t.total):L('صفر'))+' '+L('افغانی')+'</div><div class="sb2"><small>'+L('تعداد')+'</small><b class="hs-ind">'+D(t.count)+'</b></div></div>'+
   (ui.listSearchOpen?'<div class="field search"><input id="lq" type="search" placeholder="'+L('جستجو در این لیست')+'" value="'+esc(ui.listQ)+'" autocomplete="off"></div>':'')+
@@ -2400,7 +2422,7 @@ A.toggleListSearch=function(){
 };
 A.openRemFrom=function(el){ui.searchOpen=false;ui.q='';go('detail',{cid:el.dataset.cid,kind:el.dataset.kind,rid:el.dataset.id})};
 A.newRem=function(){var cur=stack[stack.length-1];go('form',{cid:cur.cid,kind:cur.kind})};
-A.openRem=function(el){var cur=stack[stack.length-1];go('detail',{cid:cur.cid,kind:cur.kind,rid:el.dataset.id})};
+A.openRem=function(el){var cur=stack[stack.length-1];cur.sy=window.scrollY;cur.hl=el.dataset.id;go('detail',{cid:cur.cid,kind:cur.kind,rid:el.dataset.id})};
 A.editRem=function(){var cur=stack[stack.length-1];go('form',{cid:cur.cid,kind:cur.kind,rid:cur.rid})};
 A.openClosed=function(){var cur=stack[stack.length-1];go('closed',{cid:cur.id})};
 A.openClosedItem=function(el){var cur=stack[stack.length-1];go('closedItem',{cid:cur.cid,id:el.dataset.id})};
@@ -2652,7 +2674,7 @@ document.addEventListener('input',function(e){
     ui.q=t.value;var l=$('#clist');if(l)l.innerHTML=companyCards(ui.q)+remGlobalResults(ui.q);
   }else if(t.id==='lq'){
     ui.listQ=t.value;var cur=stack[stack.length-1],full=co(cur.cid)[cur.kind];
-    var filtered=ui.listQ?full.filter(function(r){return norm(r.sender+' '+r.receiver+' '+r.no+' '+r.place+' '+r.notes+' '+r.fatherName).indexOf(norm(ui.listQ))>-1}):full;
+    var filtered=ui.listQ?full.filter(function(r){return remMatch(r,ui.listQ)}):full;
     var rl=$('#rlist');if(rl)rl.innerHTML=full.length?remRows(filtered,co(cur.cid)):'<div class="empty"><b>حواله‌ای ثبت نشده</b>با «ثبت حواله» اولین مورد را اضافه کنید.</div>';
   }
 });
