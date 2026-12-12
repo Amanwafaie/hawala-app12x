@@ -68,6 +68,14 @@ html.locked #app,html.locked #toast{display:none!important}
 .hrow .hd{margin-top:2px;font-size:12.5px;color:#8b93a7;line-height:1.7}
 .hrow .he{display:block;direction:ltr;text-align:left;font-size:11px;color:#6b7385;margin-top:3px}
 .hnote{margin:0 6px 12px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.12);color:#f59e0b;font-size:13px;line-height:1.8}
+.mver{margin:0 6px 8px;font-size:11px;line-height:1.6;color:#8b93a7;opacity:.95}.mver b{font-weight:700}
+.upd{display:flex;align-items:center;gap:6px;margin:0 6px 10px;padding:8px 14px;border-radius:14px;border:0;background:#5b7cff;color:#fff;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.upd-done{position:fixed;top:46%;left:50%;transform:translate(-50%,-50%);background:#fff;color:#111;padding:14px 26px;border-radius:16px;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.45);z-index:9999;transition:opacity .5s}
+.ib.dot{position:relative}.ib.dot::after{content:"";position:absolute;top:8px;inset-inline-end:8px;width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #000}
+.syncbn{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;padding:10px 14px;border-radius:14px;margin:0 0 10px;border:1px solid}
+.syncbn i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.syncbn.no{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.45);color:#ef4444}
+.syncbn.ok{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#22c55e}
 .mnote{margin:0 6px 12px;font-size:13px;line-height:1.9;color:#8b93a7}
 .mnote b{color:inherit;opacity:1}
 .mnote bdi{direction:ltr;unicode-bidi:isolate}
@@ -823,7 +831,7 @@ function cleanList(a){
       place:String(r.place||'').slice(0,100),notes:String(r.notes||'').slice(0,500),
       time:/^\d{2}:\d{2}$/.test(r.time||'')?r.time:'',phone:String(r.phone||'').slice(0,30),phoneLabel:String(r.phoneLabel||'').slice(0,60),custPhone:String(r.custPhone||'').slice(0,30),
       shares:Math.max(0,Math.floor(Number(r.shares)||0)),edited:!!r.edited,editedAt:String(r.editedAt||''),
-      createdBy:String(r.createdBy||'').slice(0,80),editedBy:String(r.editedBy||'').slice(0,80),settled:!!r.settled
+      createdBy:String(r.createdBy||'').slice(0,80),editedBy:String(r.editedBy||'').slice(0,80),settled:!!r.settled,sharedAt:String(r.sharedAt||'').slice(0,40),sharedBy:String(r.sharedBy||'').slice(0,80)
     };
   });
 }
@@ -1256,7 +1264,51 @@ function buildRecs(mode,key){
     return encObj(key,e.data).then(function(x){return [k,JSON.stringify({t:e.t,c:e.c,i:e.i,u:e.u,x:x}),e.u]});
   })).then(function(rows){var recs={};rows.forEach(function(w){recs[w[0]]=w[1]});return {recs:recs,rows:rows}});
 }
-var pushedTs={},pushedDel={},cloudPushT=null;
+var pushedTs={},pushedDel={},cloudPushT=null,confBlock=false;
+/* which records the cloud has confirmed (kept on the phone, only used for the red/green banner) */
+var CONF_KEY='hawalayar_confirmed_v1',confirmed={},confInit=false,confT=null,confBusy=false;
+try{var __c=localStorage.getItem(CONF_KEY);if(__c){confirmed=JSON.parse(__c)||{};confInit=true}}catch(e){confirmed={}}
+function confPersist(){clearTimeout(confT);confT=setTimeout(function(){try{localStorage.setItem(CONF_KEY,JSON.stringify(confirmed));confInit=true}catch(e){}},400)}
+function confSet(k,u){confirmed[k]=u;confPersist()}
+/* one-time: deletions made before this version are treated as already confirmed */
+try{if(!localStorage.getItem('hawalayar_confdel_v1')){(db.cloudDeleted||[]).forEach(function(x){confirmed['del|'+x.k]=x.u});localStorage.setItem(CONF_KEY,JSON.stringify(confirmed));localStorage.setItem('hawalayar_confdel_v1','1');confInit=true}}catch(e){}
+function unsyncedCount(){
+  var n=0;
+  try{(db.cloudDeleted||[]).forEach(function(x){if((x.t==='read'||x.t==='paid')&&confirmed['del|'+x.k]!==x.u)n++})}catch(e){}
+  try{var ents=allEntities(db,false);Object.keys(ents).forEach(function(k){var e=ents[k];if((e.t==='read'||e.t==='paid')&&e.u&&confirmed[k]!==e.u)n++})}catch(e){}
+  return n;
+}
+function syncBn(){
+  if(!cloudEnabled()||!ME||!ME.email)return '';
+  if(!confInit&&!E.loaded)return '';
+  var n=unsyncedCount();
+  return n>0?'<div id="syncBn" class="syncbn no"><i></i><span>'+D(n)+' '+L('حواله همگام‌سازی نشده است')+'</span></div>'
+            :'<div id="syncBn" class="syncbn ok"><span>✓ '+L('همه حواله‌ها همگام شده است')+'</span></div>';
+}
+function syncBnRefresh(){
+  var el=document.getElementById('syncBn');if(!el)return;
+  var h=syncBn();if(!h)return;
+  var t=document.createElement('div');t.innerHTML=h;var nw=t.firstChild;
+  if(nw&&nw.className!==el.className||nw&&nw.textContent!==el.textContent)el.replaceWith(nw);
+}
+/* reads the real server copy (no writing) and marks what it already holds as confirmed */
+function confirmFromServer(){
+  if(confBusy||!fb.db||!fb.user)return;confBusy=true;
+  docRef().get({source:'server'}).then(function(sn){
+    confBusy=false;if(!sn||!sn.exists)return;
+    var d=sn.data()||{},ch=false;
+    Object.keys(d.recs||{}).forEach(function(k){var o=parseRec(d.recs[k]);if(o&&confirmed[k]!==o.u){confirmed[k]=o.u;ch=true}});
+    Object.keys(d.dels||{}).forEach(function(k){var o=parseRec(d.dels[k]);if(o&&confirmed['del|'+k]!==o.u){confirmed['del|'+k]=o.u;ch=true}});
+    if(ch)confPersist();syncBnRefresh();
+  }).catch(function(){confBusy=false});
+}
+setInterval(function(){
+  try{
+    if(!fb.db||!fb.user||document.hidden||navigator.onLine===false)return;
+    if(unsyncedCount()>0){cloudPush();confirmFromServer()}
+    syncBnRefresh();
+  }catch(e){}
+},4000);
 function cloudPush(){
   if(!fb.db||!fb.user)return;
   if(E.meta&&!E.key)return; /* encryption is on but this phone is not unlocked yet */
@@ -1281,8 +1333,9 @@ function cloudPush(){
       Object.keys(delRecs).forEach(function(k){recs[k]=delRecs[k]});
       return docRef().set({recs:recs,dels:dels,by:fb.user.email,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     }).then(function(){
-      sentR.forEach(function(p){pushedTs[p[0]]=p[1]});sentD.forEach(function(p){pushedDel[p[0]]=p[1]});
-    }).catch(function(){toast('همگام‌سازی ابری ناموفق بود؛ اینترنت را بررسی کنید')});
+      sentR.forEach(function(p){pushedTs[p[0]]=p[1];confSet(p[0],p[1])});sentD.forEach(function(p){pushedDel[p[0]]=p[1];confSet('del|'+p[0],p[1])});
+      syncBnRefresh();
+    }).catch(function(){syncBnRefresh();toast('همگام‌سازی ابری ناموفق بود؛ اینترنت را بررسی کنید')});
   },600);
 }
 function parseRec(v){try{var o=JSON.parse(v);return o&&o.t&&o.i!=null?o:null}catch(e){return null}}
@@ -1367,21 +1420,24 @@ function applyCloudData(data,pre){
   }
   Object.keys(dels).forEach(function(k){
     var x=parseRec(dels[k]);if(!x)return;
-    pushedDel[k]=x.u;
+    pushedDel[k]=x.u;if(!confBlock)confSet('del|'+k,x.u);
     if(applyTomb(x))changed=true;
   });
   Object.keys(pre||recs).forEach(function(k){
     var e=pre?pre[k]:parseRec(recs[k]);if(!e||e.d===undefined)return;
-    if(!(E.meta&&!e.enc))pushedTs[k]=e.u; /* plain record while encryption is on: re-encrypt it on the next push */
+    if(!(E.meta&&!e.enc)){pushedTs[k]=e.u;if(!confBlock)confSet(k,e.u)} /* plain record while encryption is on: re-encrypt it on the next push */
     list.push(e);
   });
   var rank={settings:0,company:1,pacc:1,read:2,paid:2,closed:2,ptx:2,trash:3};
   list.sort(function(a,b){return (rank[a.t]||9)-(rank[b.t]||9)});
   list.forEach(function(e){if(applyEntity(e))changed=true});
   try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+  try{syncBnRefresh()}catch(e){}
   return changed;
 }
 function onCloudSnap(snap){
+  /* a snapshot that still holds our own unsent writes (or comes from the phone cache) does NOT prove the cloud has them */
+  confBlock=!!(snap.metadata&&(snap.metadata.hasPendingWrites||snap.metadata.fromCache));
   if(!snap.exists){cloudPush();return}
   var data=snap.data(),meta=parseMeta(data.enc);
   E.meta=meta;E.loaded=true;
@@ -1478,9 +1534,9 @@ function dashboardTotals(){
   db.companies.forEach(function(c){var s=summary(c);if(s.st==='cred')cred+=Math.abs(s.diff);else if(s.st==='debt')debt+=Math.abs(s.diff)});
   return {cred:cred,debt:debt};
 }
-function nextNo(c){
+function nextNo(c,kind){
   var m=0;
-  c.read.forEach(function(r){var n=parseInt(toLatin(r.no),10);if(!isNaN(n)&&n>m)m=n});
+  c[kind||'read'].forEach(function(r){var n=parseInt(toLatin(r.no),10);if(!isNaN(n)&&n>m)m=n});
   return m+1;
 }
 function byNew(a,b){return a.createdAt<b.createdAt?1:a.createdAt>b.createdAt?-1:0}
@@ -1580,10 +1636,10 @@ trashSheet:{i:'trash',c:'#ef4444',s:'حواله‌های حذف‌شده؛ بر�
 adminPanel:{i:'key',c:'#ef4444',s:'کاربران، اجازه‌ها و اخراج'},
 logoutApp:{i:'plug',c:'#64748b',s:'خروج و ورود با ایمیل دیگر'}
 };
-function openMenu(items,title,note){
+function openMenu(items,title,note,pre){
   var groups=(items.length&&Array.isArray(items[0]))?items:[items];
   groups=groups.map(function(g){return g.filter(function(i){return okAct(i.a)})});
-  var h=title?'<h2 class="mh">'+L(title)+'</h2>':'';
+  var h=(pre||'')+(title?'<h2 class="mh">'+L(title)+'</h2>':'');
   if(note)h+=note;
   h+=groups.filter(function(g){return g.length}).map(function(g){
     return '<div class="sgrp">'+g.map(function(i){
@@ -1671,7 +1727,7 @@ function header(title,o){
   return '<header class="top no-print">'+(o.back?'<button class="ib" data-act="back" aria-label="'+backLbl+'">'+I.back+'</button>':'')+
     '<h1>'+esc(L(title))+'</h1><div class="acts">'+(o.actions||[]).join('')+'</div></header>';
 }
-function menuBtn(act){return '<button class="ib" data-act="'+act+'" aria-label="'+L('منو')+'">'+I.more+'</button>'}
+function menuBtn(act){return '<button class="ib'+(updReady?' dot':'')+'" data-act="'+act+'" aria-label="'+L('منو')+'">'+I.more+'</button>'}
 function pill(st){return '<span class="pill '+st+'">'+L(ST[st])+'</span>'}
 function field(id,label,val,o){
   o=o||{};
@@ -1959,7 +2015,7 @@ V.list=function(p){
   var q=ui.listSearchOpen?ui.listQ:'';
   var list=q?full.filter(function(r){return remMatch(r,q)}):full;
   return header((db.lang==='en'?'Remittances — ':'حواله‌های ')+KL(p.kind),{back:true,actions:['<button class="ib" data-act="toggleListSearch" aria-label="'+L('جستجو')+'">'+I.search+'</button>']})+
-  '<main><div class="card sumbar vs"><div class="sb1"><small>'+L('جمع مبلغ (افغانی)')+'</small><b class="hs-ind">'+money(t.total)+'</b></div><div class="hs-sub" style="text-align:end;margin:-2px 0 8px;line-height:1.7;color:#5b7cff">'+(t.total>0?words(t.total):L('صفر'))+' '+L('افغانی')+'</div><div class="sb2"><small>'+L('تعداد')+'</small><b class="hs-ind">'+D(t.count)+'</b></div></div>'+
+  '<main>'+syncBn()+'<div class="card sumbar vs"><div class="sb1"><small>'+L('جمع مبلغ (افغانی)')+'</small><b class="hs-ind">'+money(t.total)+'</b></div><div class="hs-sub" style="text-align:end;margin:-2px 0 8px;line-height:1.7;color:#5b7cff">'+(t.total>0?words(t.total):L('صفر'))+' '+L('افغانی')+'</div><div class="sb2"><small>'+L('تعداد')+'</small><b class="hs-ind">'+D(t.count)+'</b></div></div>'+
   (ui.listSearchOpen?'<div class="field search"><input id="lq" type="search" placeholder="'+L('جستجو در این لیست')+'" value="'+esc(ui.listQ)+'" autocomplete="off"></div>':'')+
   '<div id="rlist">'+(full.length?remRows(list,c):'<div class="empty"><b>'+L('حواله‌ای ثبت نشده')+'</b>'+L('با «ثبت حواله» اولین مورد را اضافه کنید.')+'</div>')+'</div>'+
   '<button class="fab no-print" data-act="newRem" aria-label="'+L('ثبت حواله')+'">'+I.plus+'</button>'+
@@ -1981,14 +2037,18 @@ V.detail=function(p){
     [(fmtGet('phone').i?fmtGet('phone').i+' ':'')+phoneTitle(r),val(r.phone,1)],
     ['📱 '+L('شماره تماس حواله‌کننده'),val(r.custPhone,1)],
     [lab('notes'),r.notes?esc(r.notes):NO]];
-  rows.push([L('تعداد ارسال'),D(r.shares)+' '+L('بار')]);
+  (function(){
+    var tx=D(r.shares)+' '+L('بار'),sd=r.sharedAt?new Date(r.sharedAt):null;
+    if(sd&&!isNaN(sd))tx+=' — <bdi dir="ltr">'+D(String(sd.getHours()).padStart(2,'0')+':'+String(sd.getMinutes()).padStart(2,'0'))+'</bdi> / '+fmtStamp(r.sharedAt)+(r.sharedBy?' — '+esc(r.sharedBy):'');
+    rows.push([L('تعداد ارسال'),tx]);
+  })();
   if(r.settled)rows.push([L('وضعیت حساب'),L('حساب‌شده')]);
   if(r.createdBy)rows.push([L('ثبت‌شده توسط'),esc(r.createdBy)]);
   if(r.edited)rows.push([L('ویرایش'),(r.editedAt?fmtStamp(r.editedAt):L('ویرایش‌شده'))+(r.editedBy?' — '+L('توسط')+' '+esc(r.editedBy):'')]);
   return header(L('حواله')+' '+D(r.no),{back:true,actions:['<button class="ib" data-pop="1" data-act="detMenu" aria-label="'+L('منو')+'">'+I.more+'</button>']})+
   '<main><section class="card det"><div class="mu" style="font-size:13px">'+KL(p.kind)+(r.edited?' — '+L('ویرایش‌شده'):'')+'</div><div class="big">'+money(r.amount)+' <span style="font-size:15px;font-weight:500">'+L('افغانی')+'</span></div><div class="words">'+words(r.amount)+' '+L('افغانی')+'</div>'+
   '<dl class="dl">'+rows.map(function(x){if(x[0]==='@@title'){var ft=fmtGet('title');return '<div class="dsub">'+(ft.i?ft.i+' ':'')+L(ft.l)+'</div>'}return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>'}).join('')+'</dl></section>'+
-  '<div class="btns"><button class="btn pri" data-act="share">'+I.share+' '+L('اشتراک‌گذاری')+'</button></div></main>';
+  (r.shares>0?'':'<div class="btns"><button class="btn pri" data-act="share">'+I.share+' '+L('اشتراک‌گذاری')+'</button></div>')+'</main>';
 };
 
 function dateSelects(iso){
@@ -2004,11 +2064,11 @@ function dateSelects(iso){
 V.form=function(p){
   var c=co(p.cid),edit=!!p.rid,r=edit?c[p.kind].find(function(x){return x.id===p.rid}):null;
   var iso=r?r.date:todayISO();
-  var no=edit?r.no:(p.kind==='read'?pad4(nextNo(c)):'');
+  var no=edit?r.no:(p.kind==='read'?pad4(nextNo(c,'read')):String(nextNo(c,'paid')));
   var amt=r?D(r.amount.toLocaleString('en-US')):'';
   return header(L(edit?'ویرایش حواله':'ثبت حواله')+' '+KL(p.kind),{back:true})+
-  '<main>'+dateSelects(iso)+
-  field('f_no',L(p.kind==='read'?'شماره حواله (خودکار)':'شماره حواله'),no,{ro:p.kind==='read',num:true,ltr:true})+
+  '<main><div id="fld_date" data-iso="'+esc(iso)+'"'+(r?'':' data-isnew="1"')+'>'+field('f_dshow',L('تاریخ')+' ('+L(db.dateFmt==='greg'?'میلادی':'شمسی')+')',fmtDate(iso),{ro:true})+'</div>'+
+  field('f_no',L('شماره حواله (خودکار)'),no,{ro:true,num:true,ltr:true})+
   field('f_idc',L('شماره تذکره (اختیاری)'),r?r.idCard:'',{num:true,ltr:true})+
   field('f_misc',L('نمبر متفرقه (اختیاری)'),r?r.misc:'',{ltr:true})+
   field('f_sender',L('فرستنده'),r?r.sender:'')+
@@ -2462,8 +2522,38 @@ A.homeMenu=function(){
     (deferredInstall?[{a:'installApp',t:'نصب برنامه روی گوشی'}]:[]).concat([{a:'folderLogin',t:'ورود'},{a:'folderEdits',t:'ویرایش‌ها'}]),
     commonItems(),
     ME.email?[{a:'logoutApp',t:'خروج از حساب'}]:[]
-  ],'تنظیمات',ME.email?'<div class="mnote">شما با ایمیل <bdi><b>'+esc(ME.email)+'</b></bdi> به برنامه <b>HawalaYar</b> وارد شده‌اید و اسم «<b>'+esc(currentUserLabel())+'</b>» روی هر حواله‌ای که شما ثبت کنید نمایش داده می‌شود.</div>':'');
+  ],'تنظیمات',ME.email?'<div class="mnote">شما با ایمیل <bdi><b>'+esc(ME.email)+'</b></bdi> به برنامه <b>HawalaYar</b> وارد شده‌اید و اسم «<b>'+esc(currentUserLabel())+'</b>» روی هر حواله‌ای که شما ثبت کنید نمایش داده می‌شود.</div>':'',verLine());
 };
+var APP_VER='v28',updReady=false;
+var UPD_IC='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.3L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.3L20 15"/><path d="M20 20v-5h-5"/></svg>';
+function verLine(){return updReady?'<button class="upd" data-act="applyUpdate">'+UPD_IC+'<span>'+L('نسخهٔ جدید آماده است')+' — '+L('بروزرسانی')+'</span></button>':'<div class="mver">'+L('جدیدترین نسخه در دسترس شماست')+' — <b dir="ltr">'+APP_VER+'</b></div>'}
+A.applyUpdate=function(){
+  try{histPush()}catch(e){}
+  try{cloudPush()}catch(e){}
+  try{sessionStorage.setItem('hy_upd_done','1')}catch(e){}
+  setTimeout(function(){location.reload()},450);
+};
+(function updWatch(){
+  if(!('serviceWorker' in navigator))return;
+  var had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!had){had=true;return}
+    updReady=true;
+    try{var t=stack[stack.length-1];if(t&&t.v==='home'&&!sheetEl)render()}catch(e){}
+  });
+  var chk=function(){try{navigator.serviceWorker.getRegistration().then(function(g){if(g)g.update()}).catch(function(){})}catch(e){}};
+  setTimeout(chk,4000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
+  try{
+    if(sessionStorage.getItem('hy_upd_done')){
+      sessionStorage.removeItem('hy_upd_done');
+      setTimeout(function(){
+        var d=document.createElement('div');d.className='upd-done';d.textContent='✓ '+L('نسخهٔ جدید اعمال شد');
+        document.body.appendChild(d);setTimeout(function(){d.style.opacity='0'},2200);setTimeout(function(){d.remove()},2800);
+      },500);
+    }
+  }catch(e){}
+})();
 A.folderLogin=function(){
   openFull('<h2 class="mh">'+L('ورود')+'</h2>'+sgrp([
     srow('cloudSheet','',{c:'#3b82f6',s:'cloud'},'ابری و همگام‌سازی','همگام‌سازی با گوشی دیگر'),
@@ -2720,6 +2810,8 @@ A.saveRem=function(){
   v.phoneLabel=v.phone?String($('#f_phone').dataset.label||'').slice(0,60):'';
   var bad=false;
   (function(){
+    var fe=$('#fld_date');
+    if(fe&&fe.dataset.iso){v.date=fe.dataset.isnew?todayISO():fe.dataset.iso;return} /* the date is locked: today for a new remittance, unchanged when editing */
     var y=Number($('#f_y').value),m=Number($('#f_m').value),d=Number($('#f_d').value),g;
     if(db.dateFmt==='greg'){
       var t=new Date(y,m-1,d);
@@ -2730,7 +2822,7 @@ A.saveRem=function(){
     }
     if(!v.date){showErr('date',L('این تاریخ وجود ندارد؛ روز یا ماه را درست کنید'));bad=true}
   })();
-  if(cur.kind==='read'&&!edit)v.no=pad4(nextNo(c));
+  if(!edit)v.no=(cur.kind==='read'?pad4(nextNo(c,'read')):String(nextNo(c,'paid')));
   if(!v.no){showErr('f_no',L('شمارهٔ حواله را وارد کنید'));bad=true}
   else if(list.some(function(r){return r.id!==cur.rid&&toLatin(r.no).trim()===v.no})){showErr('f_no',L('این شماره قبلاً در همین لیست ثبت شده است'));bad=true}
   if(!v.sender){showErr('f_sender',L('نام فرستنده را وارد کنید'));bad=true}
@@ -2738,6 +2830,8 @@ A.saveRem=function(){
   if(!v.amount){showErr('f_amt',L('مبلغ را به عدد وارد کنید'));bad=true}
   if(!v.place){showErr('f_place',L('محل پرداخت را وارد کنید'));bad=true}
   if(bad){var e1=document.querySelector('.field.err');if(e1)e1.scrollIntoView({block:'center'});return}
+  var dup=findDupRem(c,cur.kind,v,edit?cur.rid:'');
+  if(dup){logRem('dup',c,cur.kind,v);dupSheet(c,cur.kind,dup);return}
   requireAuth(function(){
   if(stack[stack.length-1]!==cur)return;
   if(edit){
@@ -2753,6 +2847,24 @@ A.saveRem=function(){
   save();stack.pop();render();window.scrollTo(0,0);toast(L(edit?'تغییرات ذخیره شد':'حواله ثبت شد'));
   });
 };
+function nName(s){return toLatin(String(s||'')).toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[‌\s]+/g,'')}
+/* the same sender + receiver + amount in the same company and the same section (also looks into the trash) */
+function findDupRem(c,kind,v,exceptId){
+  var s=nName(v.sender),rc=nName(v.receiver),i,x;
+  for(i=0;i<c[kind].length;i++){x=c[kind][i];if(x.id!==exceptId&&nName(x.sender)===s&&nName(x.receiver)===rc&&Number(x.amount)===v.amount)return {r:x,trash:false}}
+  var tr=c.trash||[];
+  for(i=0;i<tr.length;i++){x=tr[i];if(x.kind===kind&&x.id!==exceptId&&x.rec&&nName(x.rec.sender)===s&&nName(x.rec.receiver)===rc&&Number(x.rec.amount)===v.amount)return {r:x.rec,trash:true}}
+  return null;
+}
+function dupSheet(c,kind,d){
+  var r=d.r,rows=[[L('نوع'),KL(kind)],[L('شماره'),D(esc(r.no))],[L('فرستنده'),esc(r.sender)],[L('گیرنده'),esc(r.receiver)],[L('مبلغ'),money(r.amount)+' '+L('افغانی')],
+    [L('تاریخ'),(timeOf(r)?'<bdi dir="ltr">'+D(timeOf(r))+'</bdi> / ':'')+fmtDate(r.date)],[L('محل پرداخت'),r.place?esc(r.place):'—']];
+  if(r.createdBy)rows.push([L('ثبت‌شده توسط'),esc(r.createdBy)]);
+  openSheet('<h2>'+L('این حواله تکراری است')+'</h2><p class="mu">'+L('حواله‌ای با همین فرستنده، گیرنده و مبلغ قبلاً ثبت شده است؛ دوباره ثبت نمی‌شود.')+(d.trash?' '+L('(این حواله در سطل زباله است؛ اگر لازم است از آنجا برگردانید.)'):'')+'</p>'+
+    '<section class="card det" style="margin:8px 0"><dl class="dl">'+rows.map(function(x){return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>'}).join('')+'</dl></section>'+
+    '<div class="btns">'+(d.trash?'':'<button class="btn pri" data-act="dupView" data-cid="'+esc(c.id)+'" data-kind="'+kind+'" data-id="'+esc(r.id)+'">'+L('دیدن حواله')+'</button>')+'<button class="btn" data-act="closeSheet">'+L('بستن')+'</button></div>');
+}
+A.dupView=function(el){closeSheet();go('detail',{cid:el.dataset.cid,kind:el.dataset.kind,rid:el.dataset.id})};
 A.delRem=function(){
   var cur=stack[stack.length-1],c=co(cur.cid);
   var r=c[cur.kind].find(function(x){return x.id===cur.rid});
@@ -2807,7 +2919,7 @@ function curRem(){
   var cur=stack[stack.length-1],c=co(cur.cid);
   return {c:c,r:c[cur.kind].find(function(x){return x.id===cur.rid})};
 }
-function bumpShare(r){r.shares=(r.shares||0)+1;r.updatedAt=nowISO();var w=findRemOf(r);if(w)logRem('share',w.c,w.k,r);save();render()}
+function bumpShare(r){r.shares=(r.shares||0)+1;if(!r.sharedAt){r.sharedAt=nowISO();r.sharedBy=currentUserLabel()||''}r.updatedAt=nowISO();var w=findRemOf(r);if(w)logRem('share',w.c,w.k,r);save();render()}
 
 /* ---------- visual receipt card (image, matches the user's design) ---------- */
 var RC_WAVES_TOP='<svg viewBox="0 0 400 150" width="100%" height="150" preserveAspectRatio="none" style="position:absolute;top:0;left:0;opacity:.5"><path d="M0,40 C100,90 300,0 400,55 L400,0 L0,0 Z" fill="#1d4fc4"/><path d="M0,70 C120,120 280,30 400,85 L400,0 L0,0 Z" fill="#2a63e0" opacity=".55"/><path d="M0,20 C140,70 260,-10 400,30" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2"/></svg>';
@@ -2904,6 +3016,7 @@ function receiptFile(c,r){
 }
 A.share=function(){
   var x=curRem();
+  if(!x||!x.r||x.r.shares>0){toast(L('این حواله قبلاً ارسال شده است'));render();return}
   if(navigator.share){
     navigator.share({text:shareText(x.c,x.r)}).then(function(){bumpShare(x.r)},function(e){
       if(!(e&&e.name==='AbortError'))receiptFallback(x,null);
@@ -3514,6 +3627,7 @@ function histText(h){
     case 'remx':return subj+' را برای همیشه از سطل زباله پاک کرد';
     case 'set+':return subj+' را «حساب‌شده» علامت زد';
     case 'set-':return 'علامت «حساب‌شده» را از '+subj+' برداشت';
+    case 'dup':return subj+' را دوباره ثبت نکرد: ثبت حواله‌ی تکراری متوقف شد (فرستنده، گیرنده و مبلغ یکسان)';
     case 'share':return subj+' را اشتراک‌گذاری یا کپی کرد';
     case 'bat+':return 'حسابی '+D(h.no||'')+' را ثبت کرد';
     case 'bat-':return 'حسابی '+D(h.no||'')+' را از فهرست حسابی‌ها حذف کرد';
