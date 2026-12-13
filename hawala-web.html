@@ -516,6 +516,23 @@ html:is([data-theme=waves],[data-theme=topo],[data-theme=lapis]) .top{background
 .rcload{padding:60px 0;color:var(--mu);text-align:center;width:100%}
 html.rcv,html.rcv body{overscroll-behavior-y:contain}
 .pastehint{font-size:12.5px;color:var(--mu);margin:6px 2px 14px;line-height:1.8}
+
+.field .cph{display:flex;align-items:center;gap:8px;min-height:48px;border-radius:14px;border:1px solid var(--bd);background:var(--s2);padding:0 10px;transition:border-color .15s,box-shadow .15s}
+.field .cph:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}
+.field .cph.s-ok{border-color:#22c55e}
+.field .cph.s-bad{border-color:#ef4444}
+.field .cph input{border:0!important;background:transparent!important;box-shadow:none!important;min-height:44px;padding:0 4px!important;flex:1;min-width:0;text-align:left!important;letter-spacing:.3px}
+.cdot{display:flex;flex:none}
+.cfl{display:flex;align-items:center;gap:7px;flex:none;border:0;background:transparent;color:inherit;padding:4px 6px;border-radius:10px;font-weight:700;font-size:16px}
+.cfl .ccd{padding-right:8px;border-right:1px solid var(--bd)}
+.cfg{display:inline-flex;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px var(--bd);vertical-align:middle;line-height:0}
+.dl>div:has(.cview){flex-wrap:wrap;gap:6px 16px}
+.dl>div:has(.cview) dd{flex:1 1 100%;text-align:start}
+.cview{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;width:100%}
+.wab{display:inline-flex;flex:none;border-radius:50%;line-height:0}
+.wab svg{width:32px;height:32px}
+.cnum{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap}
+.cnum .cfg svg{width:24px;height:16px}
 </style>
 </head>
 <body>
@@ -1751,6 +1768,79 @@ function field(id,label,val,o){
     '<div class="msg" id="msg_'+id+'" hidden></div></div>';
 }
 function addrSorted(){return db.addrs.slice().sort(function(a,b){return (b.u||'').localeCompare(a.u||'')||b.c-a.c||a.n.localeCompare(b.n)})}
+
+/* ---------- customer phone: country flag + code + length check (AF / TJ) ---------- */
+var CC={AF:{c:'93',n:'افغانستان',len:9},TJ:{c:'992',n:'تاجیکستان',len:9}};
+var CC_FLAG={
+  AF:'<svg viewBox="0 0 30 20" width="28" height="19"><rect width="10" height="20" fill="#000"/><rect x="10" width="10" height="20" fill="#d32011"/><rect x="20" width="10" height="20" fill="#007a36"/><circle cx="15" cy="10" r="4" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M12.5 10h5M15 7.5v5" stroke="#fff" stroke-width="1"/></svg>',
+  TJ:'<svg viewBox="0 0 30 20" width="28" height="19"><rect width="30" height="20" fill="#cc0000"/><rect y="5.7" width="30" height="8.6" fill="#fff"/><rect y="14.3" width="30" height="5.7" fill="#006600"/><path d="M12 11.6h6l-.6-2.2-1.4 1-1-1.6-1 1.6-1.4-1z" fill="#f8c300"/><g fill="#f8c300"><circle cx="9.5" cy="8.3" r=".6"/><circle cx="11.2" cy="7.5" r=".6"/><circle cx="13" cy="7" r=".6"/><circle cx="15" cy="6.8" r=".6"/><circle cx="17" cy="7" r=".6"/><circle cx="18.8" cy="7.5" r=".6"/><circle cx="20.5" cy="8.3" r=".6"/></g></svg>'
+};
+var WA_SVG='<svg viewBox="0 0 48 48" width="38" height="38"><circle cx="24" cy="24" r="22" fill="#25d366"/><path d="M24 11a13 13 0 0 0-11.2 19.6L11 37l6.6-1.7A13 13 0 1 0 24 11z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M19.3 18.2c-.5 1.3-.2 3 1.6 5.3 1.9 2.4 4 3.7 5.7 3.9 1.2.1 2.2-.6 2.5-1.5l-2.2-1.5-1.3.9c-1.2-.6-2.5-1.8-3.2-3.1l.9-1.2-1.3-2.4c-.8-.1-1.5.1-1.7.6z" fill="#fff"/></svg>';
+/* a stored number -> {k,nat} or null (old numbers without a code are recognised only when they clearly look Afghan / Tajik) */
+function ccParse(v){
+  var raw=toLatin(String(v||'')).trim();if(!raw)return null;
+  var d=raw.replace(/\D/g,''),plus=raw.charAt(0)==='+';
+  if(d.slice(0,2)==='00'){d=d.slice(2);plus=true}
+  if(plus){
+    if(d.length===12&&d.slice(0,3)==='992')return {k:'TJ',nat:d.slice(3)};
+    if(d.length===11&&d.slice(0,2)==='93')return {k:'AF',nat:d.slice(2)};
+    return null;
+  }
+  if(d.length===12&&d.slice(0,3)==='992')return {k:'TJ',nat:d.slice(3)};
+  if(d.length===11&&d.slice(0,2)==='93')return {k:'AF',nat:d.slice(2)};
+  if(d.length===10&&d.charAt(0)==='0')return {k:'AF',nat:d.slice(1)};
+  if(d.length===9&&d.charAt(0)==='7')return {k:'AF',nat:d};
+  return null;
+}
+function custState(k,txt){
+  var cc=CC[k].c,s=toLatin(txt),plus=/^\s*\+/.test(s),d=s.replace(/\D/g,'');
+  if(plus&&d.indexOf(cc)===0)d=d.slice(cc.length);else if(d.indexOf('00'+cc)===0)d=d.slice(2+cc.length);
+  if(d.charAt(0)==='0')d=d.slice(1);
+  var n=d.length;
+  if(!n)return {st:'empty',d:''};
+  if(n===CC[k].len)return {st:'ok',d:d};
+  return {st:'bad',d:d,msg:L('شمارهٔ ')+L(CC[k].n)+L(' باید ')+D(CC[k].len)+L(' رقم باشد')+' ('+L('الان')+' '+D(n)+' '+L('رقم است')+')'};
+}
+function custDot(st){
+  if(st==='ok')return '<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="none" stroke="#22c55e" stroke-width="2"/><path d="M7.5 13.5l4 4 7-8" fill="none" stroke="#22c55e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(st==='bad')return '<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="none" stroke="#ef4444" stroke-width="2"/><path d="M8.5 8.5l9 9M17.5 8.5l-9 9" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  return '<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="none" stroke="#8d8f94" stroke-width="2" opacity=".7"/></svg>';
+}
+function custField(v){
+  var raw=String(v||''),p=ccParse(raw),k=p?p.k:'AF',txt=p?p.nat:raw,legacy=(!p&&raw.trim())?1:0;
+  var st=legacy?'legacy':custState(k,txt).st,cls=st==='ok'?'ok':st==='bad'?'bad':'empty';
+  return '<div class="field" id="fld_f_cust"><label for="f_cust">'+esc(L('شماره تماس حواله‌کننده (اختیاری، در اشتراک نمی‌آید)'))+'</label>'+
+    '<div class="cph s-'+cls+'" id="cph" dir="ltr" data-k="'+k+'" data-legacy="'+legacy+'"><span class="cdot" id="cdot">'+custDot(st)+'</span>'+
+    '<button type="button" class="cfl" id="cfl" data-act="custCtry" aria-label="'+esc(L('کشور'))+'"><span class="cfg">'+CC_FLAG[k]+'</span><span class="ccd">+'+CC[k].c+'</span></button>'+
+    '<input id="f_cust" type="text" inputmode="numeric" dir="ltr" autocomplete="off" value="'+esc(txt)+'" data-orig="'+esc(raw)+'"></div>'+
+    '<div class="msg" id="msg_f_cust" hidden></div></div>';
+}
+function custUpdate(){
+  var cph=$('#cph'),inp=$('#f_cust');if(!cph||!inp)return;
+  var k=cph.dataset.k,st=cph.dataset.legacy==='1'?{st:'legacy'}:custState(k,inp.value);
+  cph.className='cph s-'+(st.st==='ok'?'ok':st.st==='bad'?'bad':'empty');
+  $('#cdot').innerHTML=custDot(st.st);
+  var f=$('#cfl');f.querySelector('.cfg').innerHTML=CC_FLAG[k];f.querySelector('.ccd').textContent='+'+CC[k].c;
+  var m=$('#msg_f_cust'),fe=$('#fld_f_cust');
+  if(st.st==='bad'){m.textContent=st.msg;m.hidden=false}else{m.hidden=true;if(fe)fe.classList.remove('err')}
+}
+function custRead(){
+  var cph=$('#cph'),inp=$('#f_cust');if(!cph||!inp)return {val:''};
+  if(cph.dataset.legacy==='1')return {val:inp.dataset.orig||''};
+  var k=cph.dataset.k,s=custState(k,inp.value);
+  if(s.st==='empty')return {val:''};
+  if(s.st==='bad')return {bad:1,msg:s.msg};
+  return {val:'+'+CC[k].c+s.d};
+}
+function custView(v){
+  if(!String(v||'').trim())return '<span class="mu">'+L('ثبت نشده')+'</span>';
+  var p=ccParse(v);
+  if(!p)return '<bdi dir="ltr">'+D(esc(v))+'</bdi>';
+  var c=CC[p.k],g=p.nat.replace(/(\d{3})(\d{3})(\d{3})/,'$1 $2 $3');
+  return '<span class="cview"><bdi dir="ltr" class="cnum"><span class="cfg">'+CC_FLAG[p.k]+'</span><span>+'+c.c+' '+D(g)+'</span></bdi>'+
+    '<a class="wab" href="https://wa.me/'+c.c+p.nat+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+WA_SVG+'</a></span>';
+}
+
 function placeField(val){
   return '<div class="field" id="fld_f_place"><label for="f_place">'+esc(L('محل پرداخت'))+'</label><div class="pw"><input id="f_place" type="text" value="'+esc(val)+'" autocomplete="off"><button type="button" class="pbtn" data-act="addrDrop" aria-label="'+esc(L('آدرس‌های ثبت‌شده'))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><div class="pdrop" id="pdrop" hidden></div></div><div class="msg" id="msg_f_place" hidden></div></div>';
 }
@@ -2044,7 +2134,7 @@ V.detail=function(p){
     [lab('amount'),money(r.amount)+' '+L('افغانی')],[lab('words'),words(r.amount)+' '+L('افغانی')],
     [lab('place'),val(r.place)],
     [(fmtGet('phone').i?fmtGet('phone').i+' ':'')+phoneTitle(r),val(r.phone,1)],
-    ['📱 '+L('شماره تماس حواله‌کننده'),val(r.custPhone,1)],
+    ['📱 '+L('شماره تماس حواله‌کننده'),custView(r.custPhone)],
     [lab('notes'),r.notes?esc(r.notes):NO]];
   (function(){
     var tx=D(r.shares)+' '+L('بار'),sd=r.sharedAt?new Date(r.sharedAt):null;
@@ -2093,7 +2183,7 @@ V.form=function(p){
   '<div class="field"><label>'+L('مبلغ به حروف')+'</label><div class="words-box" id="amtWords">'+(r?words(r.amount)+' '+L('افغانی'):'—')+'</div></div>'+
   placeField(r?r.place:'')+
   phoneField(r?r.phone:'',r?r.phoneLabel:'')+
-  field('f_cust','شماره تماس حواله‌کننده (اختیاری، در اشتراک نمی‌آید)',r?r.custPhone:'',{ltr:true,num:true})+
+  custField(r?r.custPhone:'')+
   field('f_notes',L('توضیحات (اختیاری)'),r?r.notes:'',{area:true})+
   '<div class="btns"><button class="btn pri" data-act="saveRem">'+L(edit?'ذخیره تغییرات':'ثبت حواله')+'</button><button class="btn" data-act="back">'+L('انصراف')+'</button></div></main>';
 };
@@ -2541,7 +2631,7 @@ A.homeMenu=function(){
     ME.email?[{a:'logoutApp',t:'خروج از حساب'}]:[]
   ],'تنظیمات',ME.email?'<div class="mnote">شما با ایمیل <bdi><b>'+esc(ME.email)+'</b></bdi> به برنامه <b>HawalaYar</b> وارد شده‌اید و اسم «<b>'+esc(currentUserLabel())+'</b>» روی هر حواله‌ای که شما ثبت کنید نمایش داده می‌شود.</div>':'',verLine());
 };
-var APP_VER='v29',updReady=false;
+var APP_VER='v30',updReady=false;
 var UPD_IC='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.3L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.3L20 15"/><path d="M20 20v-5h-5"/></svg>';
 function verLine(){return updReady?'<button class="upd" data-act="applyUpdate">'+UPD_IC+'<span>'+L('نسخهٔ جدید آماده است')+' — '+L('بروزرسانی')+'</span></button>':'<div class="mver">'+L('جدیدترین نسخه در دسترس شماست')+' — <b dir="ltr">'+APP_VER+'</b></div>'}
 A.applyUpdate=function(){
@@ -2800,6 +2890,9 @@ document.addEventListener('input',function(e){
     var v=toLatin(t.value).replace(/\D/g,'').replace(/^0+/,'').slice(0,12);
     t.value=D(v.replace(/\B(?=(\d{3})+(?!\d))/g,','));
     var w=$('#amtWords');if(w)w.textContent=v?words(Number(v))+' '+L('افغانی'):'—';
+  }else if(t.id==='f_cust'){
+    var cp0=$('#cph');if(cp0)cp0.dataset.legacy='0';
+    t.value=toLatin(t.value).replace(/(?!^)\+|[^\d+]/g,'');custUpdate();
   }else if(t.id==='pq'){
     ui.pq=t.value;var pl=$('#plist');if(pl)pl.innerHTML=personalCards(ui.pq);
   }else if(t.id==='q'){
@@ -2812,6 +2905,10 @@ document.addEventListener('input',function(e){
 });
 
 /* remittances */
+A.custCtry=function(){
+  var cph=$('#cph');if(!cph)return;
+  cph.dataset.k=cph.dataset.k==='AF'?'TJ':'AF';cph.dataset.legacy='0';custUpdate();
+};
 A.saveRem=function(){
   clearErrs();
   var cur=stack[stack.length-1],c=co(cur.cid),edit=!!cur.rid,list=c[cur.kind];
@@ -2821,7 +2918,7 @@ A.saveRem=function(){
     sender:$('#f_sender').value.trim(),receiver:$('#f_receiver').value.trim(),fatherName:$('#f_father').value.trim(),
     amount:Number(toLatin($('#f_amt').value).replace(/\D/g,'').slice(0,12))||0,place:$('#f_place').value.trim(),notes:$('#f_notes').value.trim(),
     phone:toLatin($('#f_phone').value).replace(/[^\d+\s\-()]/g,'').trim().slice(0,30),phoneLabel:'',
-    custPhone:toLatin($('#f_cust').value).replace(/[^\d+\s\-()]/g,'').trim().slice(0,30),
+    custPhone:'',
     date:''
   };
   v.phoneLabel=v.phone?String($('#f_phone').dataset.label||'').slice(0,60):'';
@@ -2846,6 +2943,7 @@ A.saveRem=function(){
   if(!v.receiver){showErr('f_receiver',L('نام گیرنده را وارد کنید'));bad=true}
   if(!v.amount){showErr('f_amt',L('مبلغ را به عدد وارد کنید'));bad=true}
   if(!v.place){showErr('f_place',L('محل پرداخت را وارد کنید'));bad=true}
+  var cp=custRead();if(cp.bad){showErr('f_cust',cp.msg);bad=true}else v.custPhone=cp.val;
   if(bad){var e1=document.querySelector('.field.err');if(e1)e1.scrollIntoView({block:'center'});return}
   var dup=findDupRem(c,cur.kind,v,edit?cur.rid:'');
   if(dup){logRem('dup',c,cur.kind,v);dupSheet(c,cur.kind,dup);return}
