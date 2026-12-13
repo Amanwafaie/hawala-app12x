@@ -507,6 +507,15 @@ html:is([data-theme=waves],[data-theme=topo],[data-theme=lapis]) .top{background
 .psum.stk .pcap{margin-top:8px;text-align:start}
 .csum + .duo2 + .card.trend,.card.trend{margin-top:0}
 .ledger+.card.trend{margin-top:12px}
+
+.btn.gold{background:linear-gradient(135deg,#ffe9a3,#e2b44a 52%,#b07a16);color:#241804;border-color:transparent;font-weight:800;box-shadow:0 8px 22px -10px #e2b44a}
+.btn.gold svg{stroke:#241804}
+.btn.gold:active{filter:brightness(.94)}
+.rcwrap{display:flex;justify-content:center;min-height:240px;align-items:flex-start}
+.rcimg{width:100%;max-width:440px;display:block;border-radius:18px;box-shadow:0 10px 30px -12px #000}
+.rcload{padding:60px 0;color:var(--mu);text-align:center;width:100%}
+html.rcv,html.rcv body{overscroll-behavior-y:contain}
+.pastehint{font-size:12.5px;color:var(--mu);margin:6px 2px 14px;line-height:1.8}
 </style>
 </head>
 <body>
@@ -831,7 +840,7 @@ function cleanList(a){
       place:String(r.place||'').slice(0,100),notes:String(r.notes||'').slice(0,500),
       time:/^\d{2}:\d{2}$/.test(r.time||'')?r.time:'',phone:String(r.phone||'').slice(0,30),phoneLabel:String(r.phoneLabel||'').slice(0,60),custPhone:String(r.custPhone||'').slice(0,30),
       shares:Math.max(0,Math.floor(Number(r.shares)||0)),edited:!!r.edited,editedAt:String(r.editedAt||''),
-      createdBy:String(r.createdBy||'').slice(0,80),editedBy:String(r.editedBy||'').slice(0,80),settled:!!r.settled,sharedAt:String(r.sharedAt||'').slice(0,40),sharedBy:String(r.sharedBy||'').slice(0,80)
+      createdBy:String(r.createdBy||'').slice(0,80),editedBy:String(r.editedBy||'').slice(0,80),settled:!!r.settled,sharedAt:String(r.sharedAt||'').slice(0,40),sharedBy:String(r.sharedBy||'').slice(0,80),rcAt:String(r.rcAt||'').slice(0,40),rcBy:String(r.rcBy||'').slice(0,80)
     };
   });
 }
@@ -1027,9 +1036,9 @@ var ACTPERM={};
 (function(){
   function g(p,l){l.split(' ').forEach(function(a){ACTPERM[a]=p})}
   g('search','toggleSearch toggleListSearch togglePSearch');
-  g('addRem','newRem');g('editRem','editRem');g('delRem','delRem');
+  g('addRem','newRem smartPaste pasteGo');g('editRem','editRem');g('delRem','delRem');
   g(['editRem','delRem'],'detMenu');
-  g('shareRem','share copyShare printReceipt dlReceiptImg');
+  g('shareRem','share copyShare printReceipt dlReceiptImg mkReceipt rcMenu rcSave rcShare');
   g('hesabi','closeMonth doClose openClosed openClosedItem undoClosed copyClosed delClosed orphanMake orphanFree editClosedNote saveClosedNote');
   g('chart','allMonths');
   g('personal','addPers savePers persMenu editPers delPers persAdd persSub saveTx txMenu editTx delTx openPers openPtx');
@@ -2041,6 +2050,11 @@ V.detail=function(p){
     var tx=D(r.shares)+' '+L('بار'),sd=r.sharedAt?new Date(r.sharedAt):null;
     if(sd&&!isNaN(sd))tx+=' — <bdi dir="ltr">'+D(String(sd.getHours()).padStart(2,'0')+':'+String(sd.getMinutes()).padStart(2,'0'))+'</bdi> / '+fmtStamp(r.sharedAt)+(r.sharedBy?' — '+esc(r.sharedBy):'');
     rows.push([L('تعداد ارسال'),tx]);
+    if(r.rcAt){
+      var rd=new Date(r.rcAt),rt='';
+      if(!isNaN(rd))rt='<bdi dir="ltr">'+D(String(rd.getHours()).padStart(2,'0')+':'+String(rd.getMinutes()).padStart(2,'0'))+'</bdi> / '+fmtStamp(r.rcAt)+(r.rcBy?' — '+esc(r.rcBy):'');
+      rows.push([L('ارسال رسید'),rt]);
+    }
   })();
   if(r.settled)rows.push([L('وضعیت حساب'),L('حساب‌شده')]);
   if(r.createdBy)rows.push([L('ثبت‌شده توسط'),esc(r.createdBy)]);
@@ -2048,7 +2062,8 @@ V.detail=function(p){
   return header(L('حواله')+' '+D(r.no),{back:true,actions:['<button class="ib" data-pop="1" data-act="detMenu" aria-label="'+L('منو')+'">'+I.more+'</button>']})+
   '<main><section class="card det"><div class="mu" style="font-size:13px">'+KL(p.kind)+(r.edited?' — '+L('ویرایش‌شده'):'')+'</div><div class="big">'+money(r.amount)+' <span style="font-size:15px;font-weight:500">'+L('افغانی')+'</span></div><div class="words">'+words(r.amount)+' '+L('افغانی')+'</div>'+
   '<dl class="dl">'+rows.map(function(x){if(x[0]==='@@title'){var ft=fmtGet('title');return '<div class="dsub">'+(ft.i?ft.i+' ':'')+L(ft.l)+'</div>'}return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>'}).join('')+'</dl></section>'+
-  (r.shares>0?'':'<div class="btns"><button class="btn pri" data-act="share">'+I.share+' '+L('اشتراک‌گذاری')+'</button></div>')+'</main>';
+  (r.shares>0?'':'<div class="btns"><button class="btn pri" data-act="share">'+I.share+' '+L('اشتراک‌گذاری')+'</button></div>')+
+  '<div class="btns"><button class="btn gold" data-act="mkReceipt"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg> '+L('ساخت رسید')+'</button></div></main>';
 };
 
 function dateSelects(iso){
@@ -2067,7 +2082,7 @@ V.form=function(p){
   var no=edit?r.no:(p.kind==='read'?pad4(nextNo(c,'read')):String(nextNo(c,'paid')));
   var amt=r?D(r.amount.toLocaleString('en-US')):'';
   return header(L(edit?'ویرایش حواله':'ثبت حواله')+' '+KL(p.kind),{back:true})+
-  '<main><div id="fld_date" data-iso="'+esc(iso)+'"'+(r?'':' data-isnew="1"')+'>'+field('f_dshow',L('تاریخ')+' ('+L(db.dateFmt==='greg'?'میلادی':'شمسی')+')',fmtDate(iso),{ro:true})+'</div>'+
+  '<main>'+(edit?'':'<button type="button" class="btn gold wide" data-act="smartPaste"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg> '+L('چسباندن پیام حواله')+'</button><div class="pastehint">'+L('پیام حواله را کپی کنید، این دکمه را بزنید؛ فرم خودکار پر می‌شود. قبل از ثبت همه چیز را بررسی کنید.')+'</div>')+'<div id="fld_date" data-iso="'+esc(iso)+'"'+(r?'':' data-isnew="1"')+'>'+field('f_dshow',L('تاریخ')+' ('+L(db.dateFmt==='greg'?'میلادی':'شمسی')+')',fmtDate(iso),{ro:true})+'</div>'+
   field('f_no',L('شماره حواله (خودکار)'),no,{ro:true,num:true,ltr:true})+
   field('f_idc',L('شماره تذکره (اختیاری)'),r?r.idCard:'',{num:true,ltr:true})+
   field('f_misc',L('نمبر متفرقه (اختیاری)'),r?r.misc:'',{ltr:true})+
@@ -2221,7 +2236,7 @@ function render(){
   var cur=stack[stack.length-1];
   if(cur.pid&&!pa(cur.pid)){stack=[{v:'home'}];cur=stack[0]}
   if(cur.cid&&!co(cur.cid)){stack=[{v:'home'}];cur=stack[0]}
-  else if(cur.v==='detail'){
+  else if(cur.v==='detail'||cur.v==='receipt'){
     var c0=co(cur.cid);
     if(!c0[cur.kind].some(function(x){return x.id===cur.rid})){stack.pop();return render()}
   }
@@ -2234,6 +2249,8 @@ function render(){
   if(!can('personal'))ui.tab='company';
   app.innerHTML=V[v](cur);
   applyPerms(app);
+  document.documentElement.classList.toggle('rcv',v==='receipt');
+  if(v==='receipt')rcpPaint(cur);
 }
 
 /* ---------- files ---------- */
@@ -2524,7 +2541,7 @@ A.homeMenu=function(){
     ME.email?[{a:'logoutApp',t:'خروج از حساب'}]:[]
   ],'تنظیمات',ME.email?'<div class="mnote">شما با ایمیل <bdi><b>'+esc(ME.email)+'</b></bdi> به برنامه <b>HawalaYar</b> وارد شده‌اید و اسم «<b>'+esc(currentUserLabel())+'</b>» روی هر حواله‌ای که شما ثبت کنید نمایش داده می‌شود.</div>':'',verLine());
 };
-var APP_VER='v28',updReady=false;
+var APP_VER='v29',updReady=false;
 var UPD_IC='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.3L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.3L20 15"/><path d="M20 20v-5h-5"/></svg>';
 function verLine(){return updReady?'<button class="upd" data-act="applyUpdate">'+UPD_IC+'<span>'+L('نسخهٔ جدید آماده است')+' — '+L('بروزرسانی')+'</span></button>':'<div class="mver">'+L('جدیدترین نسخه در دسترس شماست')+' — <b dir="ltr">'+APP_VER+'</b></div>'}
 A.applyUpdate=function(){
@@ -2847,6 +2864,61 @@ A.saveRem=function(){
   save();stack.pop();render();window.scrollTo(0,0);toast(L(edit?'تغییرات ذخیره شد':'حواله ثبت شد'));
   });
 };
+
+/* ---------- smart paste of a partner message ---------- */
+var PP_LAB={'نمبر حواله':'misc','شماره حواله':'misc','نمبر':'misc','فرستنده':'sender','گیرنده':'receiver','ولد گیرنده':'father','مبلغ':'amount','محل پرداخت':'place','توضیحات':'notes'};
+function ppLab(s){
+  return String(s).replace(/[^؀-ۿ\s‌]/g,'').replace(/[،؛؟٪-٭ـً-ٟ]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[‌\s]+/g,' ').trim();
+}
+function parsePaste(t){
+  var o={misc:'',sender:'',receiver:'',father:'',amount:'',place:'',notes:''},seen={};
+  String(t).split(/\r?\n/).forEach(function(line){
+    var i=line.search(/[:：]/);if(i<0)return;
+    var k=PP_LAB[ppLab(line.slice(0,i))],v=line.slice(i+1).trim();
+    if(!k||!v||seen[k])return;
+    if(k==='amount'){
+      v=toLatin(v);
+      if(/\d[.٫]\d/.test(v))return; /* a dot between digits is ambiguous: leave the amount for the user to type */
+      var m=v.match(/\d[\d,٬]*/);if(!m)return;
+      var dg=m[0].replace(/[,٬]/g,'').replace(/^0+(?=\d)/,'');
+      if(dg.length>12||!Number(dg))return;
+      v=dg;
+    }else if(k==='misc')v=toLatin(v).slice(0,60);
+    else v=v.slice(0,k==='notes'?500:100);
+    o[k]=v;seen[k]=1;
+  });
+  return o;
+}
+function pasteApply(text){
+  var o=parsePaste(text),map={misc:'f_misc',sender:'f_sender',receiver:'f_receiver',father:'f_father',amount:'f_amt',place:'f_place',notes:'f_notes'};
+  var any=Object.keys(map).some(function(k){return o[k]});
+  if(!any){toast(L('مشخصات حواله در متن پیدا نشد'));return false}
+  clearErrs();
+  Object.keys(map).forEach(function(k){
+    var e=$('#'+map[k]);if(!e)return;
+    e.value=o[k];e.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  var miss=[];[['sender','فرستنده'],['receiver','گیرنده'],['amount','مبلغ'],['place','محل پرداخت']].forEach(function(x){if(!o[x[0]])miss.push(L(x[1]))});
+  window.scrollTo(0,0);
+  toast(miss.length?L('فرم پر شد. خالی ماند: ')+miss.join('، '):L('فرم پر شد؛ قبل از ثبت بررسی کنید'));
+  return true;
+}
+function pasteSheet(){
+  openSheet('<h2>'+L('چسباندن پیام حواله')+'</h2><p class="mu">'+L('پیام حواله را اینجا بچسبانید.')+'</p><textarea class="taBox" id="pasteTx" style="min-height:160px"></textarea>'+
+    '<div class="btns"><button class="btn gold" data-act="pasteGo">'+L('پر کردن فرم')+'</button><button class="btn" data-act="closeSheet">'+L('بستن')+'</button></div>');
+}
+A.smartPaste=function(){
+  var cur=stack[stack.length-1];if(!cur||cur.v!=='form'||cur.rid)return;
+  var rd=(navigator.clipboard&&navigator.clipboard.readText)?navigator.clipboard.readText():Promise.reject();
+  rd.then(function(t){
+    if(t&&t.trim()&&Object.keys(parsePaste(t)).some(function(k){return parsePaste(t)[k]}))pasteApply(t);else pasteSheet();
+  },function(){pasteSheet()});
+};
+A.pasteGo=function(){
+  var t=($('#pasteTx')||{}).value||'';closeSheet();
+  if(t.trim())pasteApply(t);
+};
+
 function nName(s){return toLatin(String(s||'')).toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[‌\s]+/g,'')}
 /* the same sender + receiver + amount in the same company and the same section (also looks into the trash) */
 function findDupRem(c,kind,v,exceptId){
@@ -3046,6 +3118,218 @@ A.toggleSettled=function(){
     r.settled=on;r.updatedAt=nowISO();logRem(on?'set+':'set-',c,cur.kind,r);save();render();toast(L(on?'حساب‌شده علامت خورد':'علامت برداشته شد'));
   });
 };
+
+/* ---------- customer receipt (black & gold image, drawn on a canvas: no internet, nothing stored) ---------- */
+function rcpFont(w,sz){return w+' '+sz+'px Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif'}
+function rcpRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function rcpWrap(g,t,maxW,maxLines){
+  var ws=String(t).split(/\s+/).filter(Boolean),lines=[],cur='';
+  ws.forEach(function(w){var n=cur?cur+' '+w:w;if(cur&&g.measureText(n).width>maxW){lines.push(cur);cur=w}else cur=n});
+  if(cur)lines.push(cur);
+  if(maxLines&&lines.length>maxLines){lines=lines.slice(0,maxLines);lines[maxLines-1]+='…'}
+  return lines.length?lines:[''];
+}
+function rcpData(c,r){
+  var N=toLatin;
+  var rows1=[[L('تاریخ'),N((timeOf(r)?timeOf(r)+' / ':'')+fmtDate(r.date))],[L('نمبر حواله'),N(r.no)]];
+  if(r.misc)rows1.push([L('نمبر متفرقه'),N(r.misc)]);
+  var rows2=[[L('فرستنده'),r.sender],[L('گیرنده'),r.receiver]];
+  if(r.fatherName)rows2.push([L('ولد گیرنده'),r.fatherName]);
+  return {co:c.name,rows1:rows1,rows2:rows2,amt:Number(r.amount).toLocaleString('en-US'),wd:words(r.amount)+' '+L('افغانی'),place:r.place||''};
+}
+function rcpRun(g,d,S,H){
+  var rtl=db.lang!=='en',CW=428,cx=214,PL=36,PR=392,PW=356,GOLD1='#fff1b8',GOLD2='#e2b858',GOLD3='#9b6a14';
+  g.save();g.scale(S,S);g.direction=rtl?'rtl':'ltr';g.textBaseline='alphabetic';
+  function gold(x0,x1){var q=g.createLinearGradient(x0,0,x1,0);q.addColorStop(0,GOLD1);q.addColorStop(.5,GOLD2);q.addColorStop(1,GOLD3);return q}
+  if(H){
+    g.fillStyle='#050505';g.fillRect(0,0,CW,H+28);
+    var bg=g.createRadialGradient(cx,-6,0,cx,-6,640);bg.addColorStop(0,'#2a2315');bg.addColorStop(.45,'#0b0a08');bg.addColorStop(1,'#050505');
+    rcpRR(g,14,14,400,H,26);g.fillStyle=bg;g.fill();g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.4)';g.stroke();
+    rcpRR(g,20,20,388,H-12,21);g.strokeStyle='rgba(226,184,88,.18)';g.stroke();
+  }
+  var y=48;
+  /* logo: shield with two transfer arrows */
+  g.save();g.translate(cx-44,y);g.scale(.88,.88);
+  var lg=g.createLinearGradient(0,0,100,100);lg.addColorStop(0,GOLD1);lg.addColorStop(.5,GOLD2);lg.addColorStop(1,GOLD3);
+  g.shadowColor='rgba(226,184,88,.55)';g.shadowBlur=14*S;
+  var sh=new Path2D('M50 5 L88 19 V47 C88 70 72 86 50 95 C28 86 12 70 12 47 V19 Z');
+  g.fillStyle='#0d0b07';g.fill(sh);g.lineWidth=3.5;g.strokeStyle=lg;g.stroke(sh);
+  g.shadowBlur=0;g.shadowColor='transparent';
+  g.globalAlpha=.55;g.lineWidth=1;g.stroke(new Path2D('M50 12 L81 23.5 V47 C81 66 68 79 50 87 C32 79 19 66 19 47 V23.5 Z'));g.globalAlpha=1;
+  g.lineWidth=4.5;g.lineCap='round';g.lineJoin='round';
+  g.stroke(new Path2D('M30 40 H66 M58 31 L68 40 L58 49'));g.stroke(new Path2D('M70 60 H34 M42 51 L32 60 L42 69'));
+  g.restore();
+  y+=100;
+  /* company name (from the app) */
+  var nz=21;g.font=rcpFont(800,nz);
+  while(nz>14&&g.measureText(d.co).width>340){nz--;g.font=rcpFont(800,nz)}
+  var nl=rcpWrap(g,d.co,340,2);
+  g.fillStyle=gold(cx-170,cx+170);g.textAlign='center';
+  nl.forEach(function(t,i){g.fillText(t,cx,y+nz-2+i*(nz+6))});
+  y+=nl.length*(nz+6)+2;
+  g.font=rcpFont(400,12);g.fillStyle='#bfae80';g.fillText(L('انتقال مطمئن • اعتماد ماندگار'),cx,y+8);
+  y+=24;
+  /* badge */
+  var bt=L('حوالهٔ شما با موفقیت ثبت شد');g.font=rcpFont(500,12.5);
+  var bw=g.measureText(bt).width+32+20,bx=cx-bw/2;
+  rcpRR(g,bx,y,bw,28,14);g.fillStyle='rgba(226,184,88,.08)';g.fill();g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.5)';g.stroke();
+  var ix=rtl?bx+bw-16-14:bx+16;
+  g.save();g.translate(ix,y+7);g.lineWidth=2;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#f3d98b';g.stroke(new Path2D('M1 7 L5.5 11.5 L13 2.5'));g.restore();
+  g.fillStyle='#f3d98b';g.textAlign=rtl?'right':'left';g.fillText(bt,rtl?ix-7:ix+14+7,y+19);
+  y+=28+22;
+  /* label / value panels */
+  var lx=rtl?PR-16:PL+16,vx=rtl?PL+16:PR-16,la=rtl?'right':'left',va=rtl?'left':'right';
+  function panel(rows){
+    var meta=rows.map(function(rw){
+      g.font=rcpFont(400,13);var lw=g.measureText(rw[0]).width;
+      g.font=rcpFont(700,16.5);var ls=rcpWrap(g,rw[1],PW-32-lw-16,3);
+      return {l:rw[0],ls:ls,h:ls.length>1?18+ls.length*22:46};
+    });
+    var h=meta.reduce(function(a,m){return a+m.h},0)+2;
+    rcpRR(g,PL,y,PW,h,16);g.fillStyle='rgba(255,255,255,.035)';g.fill();g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.18)';g.stroke();
+    var ry=y+1;
+    meta.forEach(function(m,i){
+      g.textAlign=la;g.font=rcpFont(400,13);g.fillStyle='#a99a72';g.fillText(m.l,lx,ry+(m.h>46?23:28));
+      g.textAlign=va;g.font=rcpFont(700,16.5);g.fillStyle='#ffffff';
+      m.ls.forEach(function(t,k){g.fillText(t,vx,ry+(m.h>46?23:28)+k*22)});
+      ry+=m.h;
+      if(i<meta.length-1){g.beginPath();g.moveTo(PL+16,ry);g.lineTo(PR-16,ry);g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.14)';g.stroke()}
+    });
+    y+=h+10;
+  }
+  panel(d.rows1);panel(d.rows2);
+  /* amount box */
+  var az=36;g.font=rcpFont(800,az);
+  while(az>20&&g.measureText(d.amt).width>300){az--;g.font=rcpFont(800,az)}
+  g.font=rcpFont(700,14.5);var wl=rcpWrap(g,d.wd,PW-36,3);
+  var bh=128+(wl.length-1)*22+16,y0=y+10;
+  rcpRR(g,PL,y0,PW,bh,18);
+  var ag=g.createLinearGradient(PL,y0,PR,y0+bh);ag.addColorStop(0,'rgba(226,184,88,.17)');ag.addColorStop(1,'rgba(226,184,88,.04)');
+  g.fillStyle=ag;g.fill();g.lineWidth=1.2;g.strokeStyle='rgba(226,184,88,.5)';g.stroke();
+  g.textAlign='center';g.font=rcpFont(500,12.5);g.fillStyle='#cdb676';g.fillText(L('مبلغ حواله'),cx,y0+26);
+  g.font=rcpFont(800,az);g.fillStyle=gold(cx-130,cx+130);g.fillText(d.amt,cx,y0+26+Math.round(az*1.2));
+  g.font=rcpFont(400,13);g.fillStyle='#cdb676';g.fillText(L('افغانی'),cx,y0+96);
+  g.save();g.setLineDash([4,3]);g.beginPath();g.moveTo(PL+18,y0+108);g.lineTo(PR-18,y0+108);g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.35)';g.stroke();g.restore();
+  g.font=rcpFont(700,14.5);g.fillStyle='#f6ecd0';
+  wl.forEach(function(t,i){g.fillText(t,cx,y0+130+i*22)});
+  y=y0+bh+12;
+  /* place of payment */
+  if(d.place){
+    g.font=rcpFont(700,16.5);var pl=rcpWrap(g,d.place,PW-32,4),ph=40+pl.length*24;
+    rcpRR(g,PL,y,PW,ph,16);g.fillStyle='rgba(255,255,255,.035)';g.fill();g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.18)';g.stroke();
+    g.textAlign=la;g.font=rcpFont(400,13);g.fillStyle='#a99a72';g.fillText(L('محل پرداخت'),lx,y+27);
+    g.font=rcpFont(700,16.5);g.fillStyle='#ffffff';
+    pl.forEach(function(t,i){g.fillText(t,lx,y+54+i*24)});
+    y+=ph+10;
+  }
+  /* trust icons */
+  y+=10;
+  var T=[['M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z M8.5 12l2.5 2.5 5-5','امن و محفوظ'],['M13 2L4 14h6l-1 8 9-12h-6z','سریع'],['M4 12.5l5 5L20 6','قابل پیگیری']];
+  T.forEach(function(t,i){
+    var px=rtl?PR-PW*(2*i+1)/6:PL+PW*(2*i+1)/6;
+    g.save();g.translate(px-11,y);g.scale(.92,.92);g.lineWidth=1.8;g.lineCap='round';g.lineJoin='round';g.strokeStyle=GOLD2;g.stroke(new Path2D(t[0]));g.restore();
+    g.textAlign='center';g.font=rcpFont(400,11.5);g.fillStyle='#bfae80';g.fillText(L(t[1]),px,y+40);
+  });
+  y+=58;
+  /* footer */
+  g.beginPath();g.moveTo(15,y);g.lineTo(413,y);g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.2)';g.stroke();
+  g.textAlign='center';g.font=rcpFont(700,14);g.fillStyle=gold(cx-100,cx+100);g.fillText(L('از اعتماد شما سپاسگزاریم'),cx,y+32);
+  g.font=rcpFont(400,11.5);g.fillStyle='#a99a72';
+  g.fillText(L('این رسید با نمبر حواله در دفتر ما ثبت و قابل پیگیری است.'),cx,y+56);
+  g.fillText(L('برای هر پرسش، همین رسید را به ما نشان دهید.'),cx,y+76);
+  y+=76+24;
+  g.restore();
+  return y;
+}
+function rcpDraw(c,r){
+  var fl=[];
+  try{if(document.fonts&&document.fonts.load)fl=[document.fonts.load('700 16px Vazirmatn'),document.fonts.load('400 13px Vazirmatn')]}catch(e){}
+  var wait=new Promise(function(res){setTimeout(res,1500)});
+  return Promise.race([Promise.all(fl).catch(function(){}),wait]).then(function(){
+    var d=rcpData(c,r),S=2.5;
+    var c0=document.createElement('canvas');c0.width=428;c0.height=2600;
+    var end=rcpRun(c0.getContext('2d'),d,1,0),H=end-14;
+    var cv=document.createElement('canvas');cv.width=428*S;cv.height=Math.ceil((end+14)*S);
+    rcpRun(cv.getContext('2d'),d,S,H);
+    return new Promise(function(res,rej){cv.toBlob(function(b){b?res(b):rej(new Error('blob'))},'image/png')});
+  });
+}
+var rcpC=null;
+function rcpKey(c,r){return JSON.stringify([c.name,r.no,r.misc,r.sender,r.receiver,r.fatherName,r.amount,r.place,r.date,timeOf(r),db.lang])}
+function rcpGet(c,r){
+  var key=rcpKey(c,r);
+  if(rcpC&&rcpC.key===key)return Promise.resolve(rcpC);
+  return rcpDraw(c,r).then(function(b){
+    if(rcpC&&rcpC.url)try{URL.revokeObjectURL(rcpC.url)}catch(e){}
+    rcpC={key:key,blob:b,url:URL.createObjectURL(b)};return rcpC;
+  });
+}
+function rcpPaint(cur){
+  var c=co(cur.cid),r=c&&c[cur.kind].find(function(x){return x.id===cur.rid});if(!r)return;
+  rcpGet(c,r).then(function(o){
+    if(stack[stack.length-1]!==cur)return;
+    var im=$('#rcImg'),ld=$('#rcLoad');
+    if(im){im.src=o.url;im.hidden=false}
+    if(ld)ld.remove();
+  },function(){var ld=$('#rcLoad');if(ld)ld.textContent=L('ساخت رسید ممکن نشد')});
+}
+V.receipt=function(p){
+  var c=co(p.cid),r=c[p.kind].find(function(x){return x.id===p.rid}),done='';
+  if(r.rcAt){
+    var d=new Date(r.rcAt);
+    done='<div class="note">'+L('رسید قبلاً اشتراک‌گذاری شده')+(isNaN(d)?'':' — <bdi dir="ltr">'+D(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))+'</bdi> / '+fmtStamp(r.rcAt))+(r.rcBy?' — '+esc(r.rcBy):'')+'</div>';
+  }
+  return header(L('رسید')+' '+D(r.no),{back:true,actions:['<button class="ib" data-pop="1" data-act="rcMenu" aria-label="'+L('منو')+'">'+I.more+'</button>']})+
+  '<main><div class="rcwrap"><div class="rcload" id="rcLoad">'+L('در حال ساخت رسید...')+'</div><img id="rcImg" class="rcimg" alt="" hidden></div>'+
+  (r.rcAt?done:'<div class="btns"><button class="btn gold" data-act="rcShare">'+I.share+' '+L('اشتراک‌گذاری')+'</button></div>')+'</main>';
+};
+A.mkReceipt=function(){
+  var cur=stack[stack.length-1];if(!cur||cur.v!=='detail')return;
+  cur.sy=window.scrollY;go('receipt',{cid:cur.cid,kind:cur.kind,rid:cur.rid});
+};
+A.rcMenu=function(el){popMenu(el,[{a:'rcSave',t:'ذخیره در گالری'}])};
+A.rcSave=function(){
+  var x=curRem();if(!x||!x.r)return;
+  rcpGet(x.c,x.r).then(function(o){
+    return saveFile('receipt-'+toLatin(x.r.no)+'-'+stamp()+'.png',o.blob,'image/png').then(function(s){
+      if(s==='saved')toast(L('تصویر رسید ذخیره شد (گالری یا پوشهٔ دانلودها)'));else if(s==='fail')toast(L('ذخیرهٔ تصویر ممکن نشد'));
+    });
+  },function(){toast(L('ساخت رسید ممکن نشد'))});
+};
+function rcpMark(cur){
+  var c=co(cur.cid),r=c&&c[cur.kind].find(function(x){return x.id===cur.rid});if(!r||r.rcAt)return;
+  r.rcAt=nowISO();r.rcBy=currentUserLabel()||'';r.updatedAt=nowISO();
+  logRem('rcpt',c,cur.kind,r);save();render();toast(L('رسید اشتراک‌گذاری شد'));
+}
+A.rcShare=function(){
+  var cur=stack[stack.length-1],x=curRem();if(!x||!x.r)return;
+  if(x.r.rcAt){toast(L('رسید قبلاً اشتراک‌گذاری شده است'));render();return}
+  function go2(o){
+    var f=new File([o.blob],'receipt-'+toLatin(x.r.no)+'.png',{type:'image/png'});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+      navigator.share({files:[f],title:x.c.name}).then(function(){rcpMark(cur)},function(e){
+        if(!(e&&e.name==='AbortError'))toast(L('اشتراک‌گذاری ممکن نشد؛ از ⋮ گزینهٔ «ذخیره در گالری» را بزنید'));
+      });
+    }else toast(L('اشتراک‌گذاری تصویر در این دستگاه ممکن نیست؛ از ⋮ گزینهٔ «ذخیره در گالری» را بزنید'));
+  }
+  var key=rcpKey(x.c,x.r);
+  if(rcpC&&rcpC.key===key)go2(rcpC);else rcpGet(x.c,x.r).then(go2,function(){toast(L('ساخت رسید ممکن نشد'))});
+};
+/* pull the receipt page down from the top = back to the remittance */
+var pdr=null;
+document.addEventListener('touchstart',function(e){
+  var cur=stack[stack.length-1];
+  if(!cur||cur.v!=='receipt'||e.touches.length!==1||sheetEl||window.scrollY>2||e.target.closest('.mpop')){pdr=null;return}
+  pdr={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()};
+},{passive:true});
+document.addEventListener('touchend',function(e){
+  var d=pdr;pdr=null;if(!d||!e.changedTouches.length)return;
+  var cur=stack[stack.length-1];if(!cur||cur.v!=='receipt'||window.scrollY>2||sheetEl)return;
+  var dy=e.changedTouches[0].clientY-d.y,dx=e.changedTouches[0].clientX-d.x;
+  if(dy>=110&&Math.abs(dx)<Math.abs(dy)*.6&&Date.now()-d.t<1500)navBack();
+});
+document.addEventListener('touchcancel',function(){pdr=null});
+
 A.printReceipt=function(){
   var x=curRem();
   toast(L('در حال آماده‌سازی رسید...'));
@@ -3629,6 +3913,7 @@ function histText(h){
     case 'set-':return 'علامت «حساب‌شده» را از '+subj+' برداشت';
     case 'dup':return subj+' را دوباره ثبت نکرد: ثبت حواله‌ی تکراری متوقف شد (فرستنده، گیرنده و مبلغ یکسان)';
     case 'share':return subj+' را اشتراک‌گذاری یا کپی کرد';
+    case 'rcpt':return 'رسید '+subj+' را برای مشتری اشتراک‌گذاری کرد';
     case 'bat+':return 'حسابی '+D(h.no||'')+' را ثبت کرد';
     case 'bat-':return 'حسابی '+D(h.no||'')+' را از فهرست حسابی‌ها حذف کرد';
     case 'bat<':return 'حسابی '+D(h.no||'')+' را برگرداند (لغو کرد)';
