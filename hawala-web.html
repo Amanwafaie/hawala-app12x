@@ -1096,7 +1096,7 @@ function accSaveUser(k){
   accFlush();
 }
 function accFlush(){
-  if(!fb.db||!fb.user||window.__TESTMODE||!ME.admin)return;
+  if(!fb.db||!fb.user||!ME.admin)return;
   var d=dirtyGet();
   Object.keys(d).forEach(function(k){
     var sent=JSON.stringify(d[k]),up={};up[k]=d[k];
@@ -1141,7 +1141,7 @@ function kickOut(msg){
 function myPermSig(){var u=ACC.users[accKey(ME.email)];return u?JSON.stringify([u.perms,u.blocked]):''}
 function startAccessSync(){
   stopAccessSync();
-  if(!fb.db||window.__TESTMODE)return;
+  if(!fb.db)return;
   accUnsub=fb.db.collection('hawala_shared').doc('access').onSnapshot(function(snap){
     /* permissions are read ONLY from a real server answer: a cache / pending-write snapshot can hold just the self-registration fields (no perms) */
     if(snap.metadata&&snap.metadata.fromCache)return;
@@ -1157,7 +1157,7 @@ function registerSelf(){
   if(!u)u=ACC.users[k]={email:ME.email,name:currentUserLabel(),perms:{},blocked:false,blockedAt:'',firstAt:now,lastAt:now};
   else{u.lastAt=now;u.name=currentUserLabel()}
   accCache();
-  if(fb.db&&!window.__TESTMODE){
+  if(fb.db){
     var up={};up[k]={email:u.email,name:u.name,lastAt:u.lastAt,firstAt:u.firstAt};
     fb.db.collection('hawala_shared').doc('access').set({users:up},{merge:true}).catch(function(){});
   }
@@ -1168,13 +1168,13 @@ function enterApp(email){
     if(!isAllowed(e)){kickOut('این ایمیل اجازهٔ ورود ندارد. فقط مدیر و کاربران تعیین‌شده می‌توانند وارد شوند.');return}
     if(e!==ADMIN){var u=ACC.users[accKey(e)];if(u&&u.blocked){kickOut('این ایمیل اجازهٔ ورود ندارد. با مدیر تماس بگیرید.');return}}
     setMe(e);
-    if(fb.db&&!window.__TESTMODE){startCloudSync();startAccessSync()}
+    if(fb.db){startCloudSync();startAccessSync()}
     registerSelf();
     (function(){var lt='';HS.items.some(function(h){if(h.a==='login'&&h.e===e){lt=h.t;return true}});if(!lt||Date.now()-new Date(lt).getTime()>18e5)logAct('login')})();
     histPush();accFlush();
     closeSheet();stack=[{v:'home'}];render();
   }
-  if(fb.db&&!window.__TESTMODE){
+  if(fb.db){
     fb.db.collection('hawala_shared').doc('access').get().then(function(sn){ACC=cleanAcc(sn.exists?sn.data():{});accApplyDirty();accCache();finish()},function(){accLoad();finish()});
   }else{accLoad();finish()}
 }
@@ -1191,7 +1191,6 @@ function failGet(e){try{var o=JSON.parse(localStorage.getItem(FAIL_KEY)||'{}');r
 function failSet(e,v){try{var o=JSON.parse(localStorage.getItem(FAIL_KEY)||'{}');if(v)o[e]=v;else delete o[e];localStorage.setItem(FAIL_KEY,JSON.stringify(o))}catch(x){}}
 function lockMsg(u){var h=Math.max(1,Math.ceil((u-Date.now())/36e5));return 'این ایمیل به‌دلیل چند بار رمز اشتباه، حدود '+D(h)+' ساعت دیگر قفل است و نمی‌تواند وارد شود.'}
 function authSignIn(e,p){
-  if(window.__fakeAuth)return window.__fakeAuth(e,p);
   if(!fb.auth)return Promise.reject({code:'auth/network-request-failed'});
   return fb.auth.signInWithEmailAndPassword(e,p);
 }
@@ -2373,7 +2372,7 @@ function textExport(title,text){
   openSheet('<h2>'+esc(L(title))+'</h2><p class="mu">'+L('دانلود فایل در این مرورگر ممکن نشد. متن را کپی کنید و در یک فایل یا پیام ذخیره کنید.')+'</p><textarea class="taBox" id="expText" readonly>'+esc(text)+'</textarea><div class="btns"><button class="btn pri" data-act="copyExp">'+L('کپی متن')+'</button><button class="btn" data-act="closeSheet">'+L('بستن')+'</button></div>');
 }
 function stamp(){return todayISO()}
-function csvCell(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csvCell(v){v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v)&&!/^[+\-]?[\d\s().\-]+$/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function csvFor(list){
   var head=['حساب','نوع','شماره حواله','تاریخ','فرستنده','گیرنده','ولد گیرنده','شماره تذکره','مبلغ (افغانی)','مبلغ به حروف','محل پرداخت','توضیحات','تعداد ارسال','ویرایش‌شده','ساعت','شماره تماس','نوع شماره'];
   var rows=[head];
@@ -2631,7 +2630,7 @@ A.homeMenu=function(){
     ME.email?[{a:'logoutApp',t:'خروج از حساب'}]:[]
   ],'تنظیمات',ME.email?'<div class="mnote">شما با ایمیل <bdi><b>'+esc(ME.email)+'</b></bdi> به برنامه <b>HawalaYar</b> وارد شده‌اید و اسم «<b>'+esc(currentUserLabel())+'</b>» روی هر حواله‌ای که شما ثبت کنید نمایش داده می‌شود.</div>':'',verLine());
 };
-var APP_VER='v30',updReady=false;
+var APP_VER='v31',updReady=false;
 var UPD_IC='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.3L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.3L20 15"/><path d="M20 20v-5h-5"/></svg>';
 function verLine(){return updReady?'<button class="upd" data-act="applyUpdate">'+UPD_IC+'<span>'+L('نسخهٔ جدید آماده است')+' — '+L('بروزرسانی')+'</span></button>':'<div class="mver">'+L('جدیدترین نسخه در دسترس شماست')+' — <b dir="ltr">'+APP_VER+'</b></div>'}
 A.applyUpdate=function(){
@@ -2806,7 +2805,6 @@ A.doLogin=function(){
   if(f.u>Date.now()){say(lockMsg(f.u));return}
   authSignIn(email,pass).then(function(){
     failSet(email,null);gateNote='';
-    if(window.__fakeAuth)enterApp(email);
   }).catch(function(err){
     var c=err&&err.code||'';
     if(c==='auth/network-request-failed'){say('اتصال اینترنت برقرار نیست؛ بعد از وصل شدن دوباره تلاش کنید');return}
@@ -3954,7 +3952,7 @@ function histPack(h){
   return Promise.resolve([h.id,JSON.stringify({u:h.t,d:h})]);
 }
 function histPush(){
-  if(!HS.pend.length||!fb.db||!fb.user||window.__TESTMODE)return;
+  if(!HS.pend.length||!fb.db||!fb.user)return;
   if(E.meta&&!E.key)return;
   var byDay={};
   HS.pend.forEach(function(id){var h=HS.items.find(function(x){return x.id===id});if(!h)return;var d=h.t.slice(0,10);(byDay[d]=byDay[d]||[]).push(h)});
@@ -3970,7 +3968,7 @@ function histPush(){
   });
 }
 function histFetch(days,cb){
-  if(!fb.db||!fb.user||window.__TESTMODE){cb(true);return}
+  if(!fb.db||!fb.user){cb(true);return}
   if(!navigator.onLine){cb(false);return}
   var list=[],now=Date.now(),i;
   for(i=0;i<days;i++){var x=new Date(now-i*864e5).toISOString().slice(0,10);if(x<HIST_START)break;list.push(x)}
@@ -4075,7 +4073,7 @@ A.histClear=function(){
     confirmSheet({title:L('تأیید دوباره'),msg:L('آیا واقعاً می‌خواهید کل تاریخچه پاک شود؟'),ok:'بله، پاک شود',danger:true},function(){
       requireAuth(function(){
         var now=nowISO();HS.items=[];HS.pend=[];HS.clearedAt=now;histSave();
-        if(fb.db&&fb.user&&!window.__TESTMODE){
+        if(fb.db&&fb.user){
           fb.db.collection('hawala_shared').doc('h_meta').set({clearedAt:now}).catch(function(){});
           var b=fb.db.batch(),n=0,t=Date.now();
           for(var i=0;i<400;i++){var day=new Date(t-i*864e5).toISOString().slice(0,10);if(day<HIST_START)break;b.delete(fb.db.collection('hawala_shared').doc(histDocId(day)));n++}
@@ -4435,7 +4433,6 @@ if(cloudEnabled()){
 }
 render();
 if(cloudEnabled())initCloud();
-/*@@HOOK@@*/
 (function(){
   var s=document.getElementById('splash');
   if(s){s.style.opacity='0';setTimeout(function(){s.remove()},300)}
