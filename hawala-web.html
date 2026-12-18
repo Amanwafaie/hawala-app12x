@@ -638,7 +638,7 @@ var T={
 'با اعتماد شما، همیشه در کنار شما هستیم':'Thank you for trusting us',
 'در حال آماده‌سازی رسید...':'Preparing the receipt...',
 'متن حواله را کپی یا اشتراک‌گذاری کنید.':'Copy or share the remittance text.',
-'دانلود تصویر رسید':'Download Receipt Image',
+'دانلود تصویر رسید':'Download Receipt Image','ما را در تلگرام پیدا کنید':'Find us on Telegram','برای ارتباط با ما آیدی {id} را در تلگرام جستجو کنید':'To contact us, search for {id} on Telegram',
 'رسید ذخیره شد؛ آن را باز کنید و چاپ یا PDF بگیرید':'Receipt saved; open it to print or save as PDF',
 'ذخیرهٔ رسید ممکن نشد':'Could not save the receipt','چاپ یا دانلود رسید':'Print / Download Receipt',
 
@@ -2630,7 +2630,7 @@ A.homeMenu=function(){
     ME.email?[{a:'logoutApp',t:'خروج از حساب'}]:[]
   ],'تنظیمات',ME.email?'<div class="mnote">شما با ایمیل <bdi><b>'+esc(ME.email)+'</b></bdi> به برنامه <b>HawalaYar</b> وارد شده‌اید و اسم «<b>'+esc(currentUserLabel())+'</b>» روی هر حواله‌ای که شما ثبت کنید نمایش داده می‌شود.</div>':'',verLine());
 };
-var APP_VER='v31',updReady=false;
+var APP_VER='v32',updReady=false;
 var UPD_IC='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.3L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.3L20 15"/><path d="M20 20v-5h-5"/></svg>';
 function verLine(){return updReady?'<button class="upd" data-act="applyUpdate">'+UPD_IC+'<span>'+L('نسخهٔ جدید آماده است')+' — '+L('بروزرسانی')+'</span></button>':'<div class="mver">'+L('جدیدترین نسخه در دسترس شماست')+' — <b dir="ltr">'+APP_VER+'</b></div>'}
 A.applyUpdate=function(){
@@ -3244,7 +3244,19 @@ function rcpRun(g,d,S,H){
     rcpRR(g,20,20,388,H-12,21);g.strokeStyle='rgba(226,184,88,.18)';g.stroke();
   }
   var y=48;
-  /* logo: shield with two transfer arrows */
+  /* logo: the app icon in a gold ring (falls back to the old shield if the icon could not be loaded) */
+  if(d.logo){
+    var LR=44,lcy=y+LR+2;
+    g.save();
+    var lg=g.createLinearGradient(cx-LR,lcy-LR,cx+LR,lcy+LR);lg.addColorStop(0,GOLD1);lg.addColorStop(.5,GOLD2);lg.addColorStop(1,GOLD3);
+    g.shadowColor='rgba(226,184,88,.55)';g.shadowBlur=14*S;
+    g.beginPath();g.arc(cx,lcy,LR,0,Math.PI*2);g.fillStyle='#000';g.fill();
+    g.shadowBlur=0;g.shadowColor='transparent';
+    g.save();g.beginPath();g.arc(cx,lcy,LR-1,0,Math.PI*2);g.clip();g.drawImage(d.logo,cx-LR,lcy-LR,LR*2,LR*2);g.restore();
+    g.lineWidth=2.6;g.strokeStyle=lg;g.beginPath();g.arc(cx,lcy,LR,0,Math.PI*2);g.stroke();
+    g.globalAlpha=.4;g.lineWidth=1;g.beginPath();g.arc(cx,lcy,LR+6,0,Math.PI*2);g.stroke();g.globalAlpha=1;
+    g.restore();
+  }else{
   g.save();g.translate(cx-44,y);g.scale(.88,.88);
   var lg=g.createLinearGradient(0,0,100,100);lg.addColorStop(0,GOLD1);lg.addColorStop(.5,GOLD2);lg.addColorStop(1,GOLD3);
   g.shadowColor='rgba(226,184,88,.55)';g.shadowBlur=14*S;
@@ -3255,6 +3267,7 @@ function rcpRun(g,d,S,H){
   g.lineWidth=4.5;g.lineCap='round';g.lineJoin='round';
   g.stroke(new Path2D('M30 40 H66 M58 31 L68 40 L58 49'));g.stroke(new Path2D('M70 60 H34 M42 51 L32 60 L42 69'));
   g.restore();
+  }
   y+=100;
   /* company name (from the app) */
   var nz=21;g.font=rcpFont(800,nz);
@@ -3310,23 +3323,15 @@ function rcpRun(g,d,S,H){
   wl.forEach(function(t,i){g.fillText(t,cx,y0+130+i*22)});
   y=y0+bh+12;
   /* place of payment */
-  if(d.place){
-    g.font=rcpFont(700,16.5);var pl=rcpWrap(g,d.place,PW-32,4),ph=40+pl.length*24;
+  {
+    g.font=rcpFont(700,16.5);var pl=rcpWrap(g,d.place||'—',PW-32,4),ph=40+pl.length*24;
     rcpRR(g,PL,y,PW,ph,16);g.fillStyle='rgba(255,255,255,.035)';g.fill();g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.18)';g.stroke();
     g.textAlign=la;g.font=rcpFont(400,13);g.fillStyle='#a99a72';g.fillText(L('محل پرداخت'),lx,y+27);
     g.font=rcpFont(700,16.5);g.fillStyle='#ffffff';
     pl.forEach(function(t,i){g.fillText(t,lx,y+54+i*24)});
     y+=ph+10;
   }
-  /* trust icons */
-  y+=10;
-  var T=[['M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z M8.5 12l2.5 2.5 5-5','امن و محفوظ'],['M13 2L4 14h6l-1 8 9-12h-6z','سریع'],['M4 12.5l5 5L20 6','قابل پیگیری']];
-  T.forEach(function(t,i){
-    var px=rtl?PR-PW*(2*i+1)/6:PL+PW*(2*i+1)/6;
-    g.save();g.translate(px-11,y);g.scale(.92,.92);g.lineWidth=1.8;g.lineCap='round';g.lineJoin='round';g.strokeStyle=GOLD2;g.stroke(new Path2D(t[0]));g.restore();
-    g.textAlign='center';g.font=rcpFont(400,11.5);g.fillStyle='#bfae80';g.fillText(L(t[1]),px,y+40);
-  });
-  y+=58;
+  y+=14;
   /* footer */
   g.beginPath();g.moveTo(15,y);g.lineTo(413,y);g.lineWidth=1;g.strokeStyle='rgba(226,184,88,.2)';g.stroke();
   g.textAlign='center';g.font=rcpFont(700,14);g.fillStyle=gold(cx-100,cx+100);g.fillText(L('از اعتماد شما سپاسگزاریم'),cx,y+32);
@@ -3334,15 +3339,43 @@ function rcpRun(g,d,S,H){
   g.fillText(L('این رسید با نمبر حواله در دفتر ما ثبت و قابل پیگیری است.'),cx,y+56);
   g.fillText(L('برای هر پرسش، همین رسید را به ما نشان دهید.'),cx,y+76);
   y+=76+24;
+  /* telegram: how customers find us and call to register a remittance (username comes from RCP_TG) */
+  g.textAlign='center';g.font=rcpFont(700,17);g.fillStyle=gold(cx-120,cx+120);g.fillText(L('ما را در تلگرام پیدا کنید'),cx,y+8);
+  var tgT='@'+RCP_TG;
+  g.font=rcpFont(700,19);g.direction='ltr';
+  var tgW=g.measureText(tgT).width,tgBW=Math.ceil(tgW)+18+28+10+18,tgX=cx-tgBW/2,tgY=y+24,tgH=46;
+  rcpRR(g,tgX,tgY,tgBW,tgH,23);g.fillStyle='rgba(226,184,88,.1)';g.fill();g.lineWidth=1.2;g.strokeStyle='rgba(226,184,88,.65)';g.stroke();
+  g.save();g.translate(tgX+18,tgY+10);g.scale(1.1,1.1);g.lineWidth=1.6;g.lineCap='round';g.lineJoin='round';g.strokeStyle=GOLD2;g.stroke(new Path2D('M21 3L3 10.5l7 2.5 2.5 7.5z M10 13L21 3'));g.restore();
+  g.textAlign='left';g.fillStyle=gold(tgX,tgX+tgBW);g.fillText(tgT,tgX+18+28+10,tgY+31);
+  g.textAlign='center';g.direction=rtl?'rtl':'ltr';
+  g.font=rcpFont(400,12.5);g.fillStyle='#bfae80';
+  var hl=rcpWrap(g,L('برای ارتباط با ما آیدی {id} را در تلگرام جستجو کنید').replace('{id}','\u200E@'+RCP_TG+'\u200E'),PW-12,2);
+  hl.forEach(function(s,i){g.fillText(s,cx,tgY+tgH+26+i*18)});
+  y=tgY+tgH+26+(hl.length-1)*18+22;
   g.restore();
   return y;
+}
+var RCP_TG='sarafbase',rcpLogoImg=null,rcpLogoOk=false;
+/* the app icon for the top of the receipt: read from the page's own icon link, no internet needed */
+function rcpLogo(){
+  return new Promise(function(res){
+    if(rcpLogoImg)return res(rcpLogoImg);
+    var l=document.querySelector('link[rel="apple-touch-icon"]'),done=false;
+    if(!l||!l.href)return res(null);
+    var im=new Image();
+    function fin(v){if(done)return;done=true;res(v)}
+    im.onload=function(){rcpLogoImg=im;fin(im)};
+    im.onerror=function(){fin(null)};
+    setTimeout(function(){fin(null)},1500);
+    im.src=l.href;
+  });
 }
 function rcpDraw(c,r){
   var fl=[];
   try{if(document.fonts&&document.fonts.load)fl=[document.fonts.load('700 16px Vazirmatn'),document.fonts.load('400 13px Vazirmatn')]}catch(e){}
   var wait=new Promise(function(res){setTimeout(res,1500)});
-  return Promise.race([Promise.all(fl).catch(function(){}),wait]).then(function(){
-    var d=rcpData(c,r),S=2.5;
+  return Promise.race([Promise.all(fl).catch(function(){}),wait]).then(function(){return rcpLogo().catch(function(){return null})}).then(function(logo){
+    var d=rcpData(c,r),S=2.5;d.logo=logo;rcpLogoOk=!!logo;
     var c0=document.createElement('canvas');c0.width=428;c0.height=2600;
     var end=rcpRun(c0.getContext('2d'),d,1,0),H=end-14;
     var cv=document.createElement('canvas');cv.width=428*S;cv.height=Math.ceil((end+14)*S);
@@ -3357,7 +3390,7 @@ function rcpGet(c,r){
   if(rcpC&&rcpC.key===key)return Promise.resolve(rcpC);
   return rcpDraw(c,r).then(function(b){
     if(rcpC&&rcpC.url)try{URL.revokeObjectURL(rcpC.url)}catch(e){}
-    rcpC={key:key,blob:b,url:URL.createObjectURL(b)};return rcpC;
+    rcpC={key:rcpLogoOk?key:key+'|nologo',blob:b,url:URL.createObjectURL(b)};return rcpC;
   });
 }
 function rcpPaint(cur){
